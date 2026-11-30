@@ -120,11 +120,31 @@
     <div class="rules">
       · 每天可签到 1 次（北京时间 08:00 起为新的一天，次日 07:30 截止），每次支付 <b>350,000 AGC</b>。<br>
       · 每笔签到当场三拆：<b>70,000 AGC（20%）立即销毁</b>（转入黑洞地址，谁也拿不回来）；<b>7,000 AGC（2%）为运营费</b>（用于支付 Chainlink 随机服务与每日开奖 gas）；<b>273,000 AGC（78%）进入当日奖池</b>。<br>
-      · 次日用 <b>Chainlink VRF 可验证随机</b>开奖：从前一天签到者中抽<b>特等奖 1 人，独得奖池 70%</b>；<b>二等奖 5 人，平分奖池 30%</b>；再抽最多 <b>3 人获「再来一抽」</b>（次日免费签到一次）；其余为谢谢惠顾。人不够时按实际人数发，没发出的份额<b>滚入下一日奖池</b>。<br>
+      · 次日 <b>Chainlink VRF 可验证随机</b>的随机数上链后，<b>任何人都可以触发结算开奖</b>（合约不会自动开奖，运营机器人每日早间会代为触发，你也可以自己在链上触发）：从前一天签到者中抽<b>特等奖 1 人，独得奖池 70%</b>；<b>二等奖 5 人，平分奖池 30%</b>；再抽最多 <b>3 人获「再来一抽」</b>（免费签到一次）；其余为谢谢惠顾。人不够时按实际人数发，没发出的份额<b>滚入下一日奖池</b>。结果只由已上链的随机数与签到名单决定，谁触发都一样，没法重摇。<br>
       · 奖金须在<b>开奖后 3 天内</b>领取；过期未领的奖金任何人可调用销毁进黑洞——合约里不留死钱。<br>
+      · 万一随机数异常迟迟未到：请求满 3 天后任何人可作废那一天，付费签到者可各自取回奖池部分 <b>273,000 AGC</b>（签到时已销毁/扣除的 22% 不退）。<br>
       · 每次签到 +1 积分；连续每天签到积累连签天数，断一天清零重计。<br>
       · 合约<b>无管理员、无提款功能、不可升级</b>：钱只能按上面规则流动，部署者也拿不走；运营地址只是固定收 2% 运营费，不能改规则、不能动奖池。<br>
       · 合约地址：<a id="contractLink" href="#" target="_blank" rel="noopener"><span id="contractAddr">待公布</span></a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⚠️ 风险提示与免责声明</h2>
+    <div class="rules">
+      · <b>每次签到立即扣除 22%</b>：70,000 AGC（20%）当场销毁、7,000 AGC（2%）为运营费，签了就不返还。<br>
+      · 这是一个<b>负期望的彩票游戏</b>：奖池只来自参与者自己的签到费、且先扣掉 22%，大多数参与者会<b>损失全部签到费</b>。请只用闲钱参与，量力而行，不要借钱玩。<br>
+      · <b>免责声明</b>：本项目是<b>独立社区项目</b>，由社区维护者运营，<b>不由 AGC（Agentic Coin）团队运营，与 Binance 无关</b>，AGC 团队未对本项目作任何背书。参与即视为你已理解并接受上述风险。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🔗 Chainlink VRF 订阅披露</h2>
+    <div class="rules">
+      · 开奖随机数来自 Chainlink VRF v2.5 订阅，订阅 ID：<span style="font-family:monospace;font-size:12px;word-break:break-all;">0xe620a95a505884d6e4ab586a11f236804e85b034a71404a5abea7bef5daf59bd</span><br>
+      · 订阅所有者地址：<span style="font-family:monospace;font-size:12px;word-break:break-all;">0x01eAB4d2f3b423afB2F5fb8F1F9067efcAbb8B23</span>（即合约部署者）<br>
+      · 游戏合约本身<b>无所有者、无提款功能、不可升级</b>，谁都改不了规则、动不了奖池。但开奖依赖上面这个订阅，订阅所有者<b>能做的只有</b>：给订阅充值 BNB、增删消费者合约；<b>不能做的</b>：碰不到奖池一分钱、改不了抽奖结果（结果只由链上随机数与签到名单确定性导出）、提不了任何款。<br>
+      · 如果订阅停供（余额耗尽或本合约被移出消费者名单），开奖会停摆；停摆的那一天在请求满 3 天后可被任何人作废，付费签到者可各自取回 273,000 AGC 奖池部分（22% 已销毁/扣除部分不退），钱不会锁死在合约里。
     </div>
   </div>
 
@@ -132,8 +152,8 @@
 </div>
 
 <script>
-// ======== 配置（V4 部署后只需改这一行地址）========
-const CONTRACT_ADDRESS = "0xF9a7f1088eF2860C4EB7dB063275909345c936C2"; // V4 正式地址（2026-12-01 已部署上链）
+// ======== 配置（V5 部署后只需改这一行地址）========
+const CONTRACT_ADDRESS = "0x2361E10c939330893EF80C5835A8F35E18eD1437"; // V5 正式地址（2026-12-01 已部署上链，Sourcify exact match）
 const AGC_ADDRESS = "0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6";
 const BSC_RPC = "https://bsc-dataseed.bnbchain.org";
 const FEE = 350000n * 10n ** 18n;
@@ -233,10 +253,10 @@ async function loadBoard() {
 async function loadWinners() {
   try {
     const today = Number(await readApp.today());
-    // 从昨天往前找最近一个已开奖（DrawState.Done = 2）的日子
+    // 从昨天往前找最近一个已开奖（V5 DrawState.Done = 3）的日子
     for (let d = today - 1; d >= Math.max(0, today - 14); d--) {
       const st = Number(await readApp.drawStateOf(d));
-      if (st !== 2) continue;
+      if (st !== 3) continue;
       const res = await readApp.winnersOf(d);
       const w = res[0], tiers = res[1];
       const rw = await readApp.redrawWinnersOf(d);
@@ -347,7 +367,7 @@ window.doClaim = doClaim;
 $("btnConnect").onclick = connect;
 $("btnCheckIn").onclick = doCheckIn;
 $("btnShare").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(
-  "我在玩 AGC 燃烧签到，刚签到完——20% 直接销毁，每天 8 点开奖，你也来：" + location.href);
+  "我在玩 AGC 燃烧签到，刚签到完——20% 直接销毁，次日 Chainlink 随机开奖，你也来：" + location.href);
 $("contractAddr").textContent = CONTRACT_ADDRESS;
 $("contractLink").href = "https://bscscan.com/address/" + CONTRACT_ADDRESS;
 loadPublic();
