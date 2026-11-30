@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGC 燃烧签到 · AGC Burn Check-In</title>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6/dist/ethers.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #14100c; color: #f5ead9; min-height: 100vh; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { text-align: center; padding: 28px 0 8px; }
+  header h1 { font-size: 32px; letter-spacing: 1px; }
+  header h1 .flame { color: #ff8c1a; }
+  header p.sub { color: #c9b18c; margin-top: 6px; font-size: 14px; }
+  .card { background: #1f1811; border: 1px solid #3a2c1c; border-radius: 14px; padding: 18px; margin-top: 16px; }
+  .card h2 { font-size: 17px; margin-bottom: 12px; color: #ffb84d; }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 560px) { .stats { grid-template-columns: repeat(5, 1fr); } }
+  .stat { background: #2a2015; border-radius: 10px; padding: 12px; text-align: center; }
+  .stat .num { font-size: 18px; font-weight: 700; color: #ffd27a; word-break: break-all; }
+  .boardgrid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  @media (min-width: 640px) { .boardgrid { grid-template-columns: 1fr 1fr; } }
+  .card h3 { font-size: 14px; color: #ffd27a; margin-bottom: 8px; }
+  a.sharebtn { display: inline-block; background: #2a2015; color: #ffd27a; border: 1px solid #ffb84d; border-radius: 10px; padding: 11px 20px; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .stat .lbl { font-size: 12px; color: #c9b18c; margin-top: 4px; }
+  button { background: linear-gradient(180deg, #ff9d2e, #f07d0a); color: #1c1206; border: none; border-radius: 10px; padding: 12px 22px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  button:disabled { background: #4a3a26; color: #9b8a6d; cursor: not-allowed; }
+  button.small { padding: 7px 14px; font-size: 13px; border-radius: 8px; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .muted { color: #c9b18c; font-size: 13px; }
+  #status { margin-top: 10px; font-size: 13px; color: #ffd27a; min-height: 18px; word-break: break-all; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid #332818; text-align: left; }
+  th { color: #c9b18c; font-weight: 500; font-size: 12px; }
+  td.addr { font-family: monospace; font-size: 12px; }
+  .rules { font-size: 13.5px; line-height: 1.9; color: #e8dcc4; }
+  .claimrow { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid #332818; font-size: 14px; }
+  .claimrow:last-child { border-bottom: none; }
+  a { color: #ffb84d; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="flame">🔥</span> AGC 燃烧签到</h1>
+    <p class="sub">AGC Burn Check-In · 每天签到抽奖，20% 直接销毁，看看谁能坚持到底</p>
+  </header>
+
+  <div class="card">
+    <div class="row" style="justify-content: space-between;">
+      <div>
+        <div id="account" class="muted">未连接钱包</div>
+        <div id="status"></div>
+      </div>
+      <button id="btnConnect">连接钱包</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📊 全网数据</h2>
+    <div class="stats">
+      <div class="stat"><div class="num" id="stTodayPool">–</div><div class="lbl">今日奖池 (AGC)</div></div>
+      <div class="stat"><div class="num" id="stTodayCount">–</div><div class="lbl">今日已签到人数</div></div>
+      <div class="stat"><div class="num" id="stRollover">–</div><div class="lbl">待滚存奖池 (AGC)</div></div>
+      <div class="stat"><div class="num" id="stBurned">–</div><div class="lbl">累计销毁 (AGC)</div></div>
+      <div class="stat"><div class="num" id="stUsers">–</div><div class="lbl">累计签到人数</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🗓️ 我的签到</h2>
+    <div class="stats" style="grid-template-columns: repeat(3, 1fr);">
+      <div class="stat"><div class="num" id="myBalance">–</div><div class="lbl">我的 AGC 余额</div></div>
+      <div class="stat"><div class="num" id="myPoints">–</div><div class="lbl">我的积分</div></div>
+      <div class="stat"><div class="num" id="myStreak">–</div><div class="lbl">连续签到（天）</div></div>
+    </div>
+    <div class="row" style="margin-top: 14px;">
+      <button id="btnCheckIn" disabled>今日签到（350,000 AGC）</button>
+      <span class="muted" id="checkInHint">连接钱包后可签到</span>
+    </div>
+    <div class="row" style="margin-top: 12px;">
+      <a id="btnShare" class="sharebtn" href="#" target="_blank" rel="noopener">𝕏 分享到 X</a>
+      <span class="muted">喊朋友一起来签到，人多奖池大</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🎁 我的待领奖励</h2>
+    <div id="claimList"><p class="muted">连接钱包后显示。中奖奖金须在开奖后 3 天内领取，过期未领将销毁。</p></div>
+  </div>
+
+  <div class="card" id="winnersCard" style="display:none;">
+    <h2>🎉 最新开奖结果</h2>
+    <div id="winnersBody"></div>
+  </div>
+
+  <div class="card">
+    <h2>🏆 排行榜</h2>
+    <div class="boardgrid">
+      <div>
+        <h3>积分榜 Top 10</h3>
+        <table>
+          <thead><tr><th>#</th><th>地址</th><th>积分</th><th>连签（天）</th></tr></thead>
+          <tbody id="boardPoints"><tr><td colspan="4" class="muted">加载中…</td></tr></tbody>
+        </table>
+      </div>
+      <div>
+        <h3>连签榜 Top 10</h3>
+        <table>
+          <thead><tr><th>#</th><th>地址</th><th>连签（天）</th><th>积分</th></tr></thead>
+          <tbody id="boardStreak"><tr><td colspan="4" class="muted">加载中…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📜 规则说明</h2>
+    <div class="rules">
+      · 每天可签到 1 次（北京时间 08:00 起为新的一天，次日 07:30 截止），每次支付 <b>350,000 AGC</b>。<br>
+      · 每笔签到当场三拆：<b>70,000 AGC（20%）立即销毁</b>（转入黑洞地址，谁也拿不回来）；<b>7,000 AGC（2%）为运营费</b>（用于支付 Chainlink 随机服务与每日开奖 gas）；<b>273,000 AGC（78%）进入当日奖池</b>。<br>
+      · 次日用 <b>Chainlink VRF 可验证随机</b>开奖：从前一天签到者中抽<b>特等奖 1 人，独得奖池 70%</b>；<b>二等奖 5 人，平分奖池 30%</b>；再抽最多 <b>3 人获「再来一抽」</b>（次日免费签到一次）；其余为谢谢惠顾。人不够时按实际人数发，没发出的份额<b>滚入下一日奖池</b>。<br>
+      · 奖金须在<b>开奖后 3 天内</b>领取；过期未领的奖金任何人可调用销毁进黑洞——合约里不留死钱。<br>
+      · 每次签到 +1 积分；连续每天签到积累连签天数，断一天清零重计。<br>
+      · 合约<b>无管理员、无提款功能、不可升级</b>：钱只能按上面规则流动，部署者也拿不走；运营地址只是固定收 2% 运营费，不能改规则、不能动奖池。<br>
+      · 合约地址：<a id="contractLink" href="#" target="_blank" rel="noopener"><span id="contractAddr">待公布</span></a>
+    </div>
+  </div>
+
+  <p class="muted" style="text-align:center; margin-top: 20px;">AGC Burn Check-In · 社区作品 · 交互前请自行审查合约</p>
+</div>
+
+<script>
+// ======== 配置（V4 部署后只需改这一行地址）========
+const CONTRACT_ADDRESS = "0xF9a7f1088eF2860C4EB7dB063275909345c936C2"; // V4 正式地址（2026-12-01 已部署上链）
+const AGC_ADDRESS = "0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6";
+const BSC_RPC = "https://bsc-dataseed.bnbchain.org";
+const FEE = 350000n * 10n ** 18n;
+
+const AGC_ABI = [
+  "function balanceOf(address) view returns (uint256)",
+  "function allowance(address,address) view returns (uint256)",
+  "function approve(address,uint256) returns (bool)"
+];
+const APP_ABI = [
+  "function checkIn()",
+  "function claim(uint256 day)",
+  "function pointsOf(address) view returns (uint256)",
+  "function streakOf(address) view returns (uint256)",
+  "function canCheckIn(address) view returns (bool)",
+  "function totalUsers() view returns (uint256)",
+  "function totalBurned() view returns (uint256)",
+  "function todayPool() view returns (uint256)",
+  "function todayCount() view returns (uint256)",
+  "function today() view returns (uint256)",
+  "function checkedIn(uint256,address) view returns (bool)",
+  "function claimed(uint256,address) view returns (bool)",
+  "function claimable(address,uint256) view returns (uint256)",
+  "function getUsers(uint256,uint256) view returns (address[])",
+  "function rollover() view returns (uint256)",
+  "function lastDayOf(address) view returns (uint256)",
+  "function drawStateOf(uint256) view returns (uint8)",
+  "function winnersOf(uint256) view returns (address[],uint8[])",
+  "function redrawWinnersOf(uint256) view returns (address[])",
+  "function prizeOfUser(uint256,address) view returns (uint256)"
+];
+
+// AGC 金额显示：千分位分隔，小数部分最多 6 位并去掉尾零
+const fmt = (wei) => {
+  const s = ethers.formatUnits(wei, 18);
+  const parts = s.split(".");
+  const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const frac = (parts[1] || "").slice(0, 6).replace(/0+$/, "");
+  return frac ? intPart + "." + frac : intPart;
+};
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+
+let provider, signer, account, app, agc;
+const readProvider = new ethers.JsonRpcProvider(BSC_RPC);
+const readApp = new ethers.Contract(CONTRACT_ADDRESS, APP_ABI, readProvider);
+
+const $ = (id) => document.getElementById(id);
+function setStatus(t) { $("status").textContent = t || ""; }
+
+async function loadPublic() {
+  try {
+    const [tp, tc, tu, tb, ro] = await Promise.all([
+      readApp.todayPool(), readApp.todayCount(), readApp.totalUsers(), readApp.totalBurned(), readApp.rollover()
+    ]);
+    $("stTodayPool").textContent = fmt(tp);
+    $("stTodayCount").textContent = tc.toString();
+    $("stUsers").textContent = tu.toString();
+    $("stBurned").textContent = fmt(tb);
+    $("stRollover").textContent = fmt(ro);
+    loadBoard();
+    loadWinners();
+  } catch (e) { /* 合约未部署或网络异常时静默 */ }
+}
+
+async function loadBoard() {
+  try {
+    const n = Number(await readApp.totalUsers());
+    if (n === 0) {
+      const empty = '<tr><td colspan="4" class="muted">还没有人签到，来做第一个。</td></tr>';
+      $("boardPoints").innerHTML = empty;
+      $("boardStreak").innerHTML = empty;
+      return;
+    }
+    const users = await readApp.getUsers(0, Math.min(n, 200));
+    const rows = [];
+    const CHUNK = 20; // 分批读取，避免一次并发过猛
+    for (let i = 0; i < users.length; i += CHUNK) {
+      const part = await Promise.all(users.slice(i, i + CHUNK).map(async (u) => {
+        const [p, s, ld] = await Promise.all([readApp.pointsOf(u), readApp.streakOf(u), readApp.lastDayOf(u)]);
+        return { u, p: Number(p), s: Number(s), ld: Number(ld) };
+      }));
+      rows.push(...part);
+    }
+    const byPoints = [...rows].sort((a, b) => b.p - a.p || b.s - a.s).slice(0, 10);
+    const byStreak = [...rows].sort((a, b) => b.s - a.s || b.p - a.p).slice(0, 10);
+    $("boardPoints").innerHTML = byPoints.map((r, i) =>
+      `<tr><td>${i + 1}</td><td class="addr">${short(r.u)}</td><td>${r.p}</td><td>${r.s}</td></tr>`).join("");
+    $("boardStreak").innerHTML = byStreak.map((r, i) =>
+      `<tr><td>${i + 1}</td><td class="addr">${short(r.u)}</td><td>${r.s}</td><td>${r.p}</td></tr>`).join("");
+  } catch (e) {
+    const fail = '<tr><td colspan="4" class="muted">排行榜加载失败，稍后刷新。</td></tr>';
+    $("boardPoints").innerHTML = fail;
+    $("boardStreak").innerHTML = fail;
+  }
+}
+
+async function loadWinners() {
+  try {
+    const today = Number(await readApp.today());
+    // 从昨天往前找最近一个已开奖（DrawState.Done = 2）的日子
+    for (let d = today - 1; d >= Math.max(0, today - 14); d--) {
+      const st = Number(await readApp.drawStateOf(d));
+      if (st !== 2) continue;
+      const res = await readApp.winnersOf(d);
+      const w = res[0], tiers = res[1];
+      const rw = await readApp.redrawWinnersOf(d);
+      if (!w.length && !rw.length) continue;
+      const dateStr = new Date(d * 86400000).toISOString().slice(0, 10);
+      const prizeRows = await Promise.all(w.map(async (addr, i) => {
+        const amt = await readApp.prizeOfUser(d, addr);
+        return { addr, tier: Number(tiers[i]), amt };
+      }));
+      let html = `<p class="muted" style="margin-bottom:6px;">第 ${d} 天（${dateStr}，北京时间 08:00 起）开奖结果</p>`;
+      html += prizeRows.map((r) =>
+        `<div class="claimrow"><span>${r.tier === 1 ? "🥇 特等奖" : "🥈 二等奖"} <span style="font-family:monospace;font-size:12px;">${short(r.addr)}</span></span><b>${fmt(r.amt)} AGC</b></div>`).join("");
+      if (rw.length) {
+        html += `<p style="margin-top:10px;">🎲 再来一抽（获次日免费签到一次）</p>` +
+          rw.map((a) => `<div class="claimrow"><span style="font-family:monospace;font-size:12px;">${short(a)}</span></div>`).join("");
+      }
+      $("winnersBody").innerHTML = html;
+      $("winnersCard").style.display = "";
+      return;
+    }
+  } catch (e) { /* 无开奖记录或网络异常时静默，区域保持隐藏 */ }
+}
+
+async function loadMine() {
+  if (!account) return;
+  const [bal, pts, stk, can] = await Promise.all([
+    agc.balanceOf(account), app.pointsOf(account), app.streakOf(account), app.canCheckIn(account)
+  ]);
+  $("myBalance").textContent = fmt(bal);
+  $("myPoints").textContent = pts.toString();
+  $("myStreak").textContent = stk.toString();
+  $("btnCheckIn").disabled = !can;
+  $("checkInHint").textContent = can ? "签到将支付 350,000 AGC：70,000 销毁 + 7,000 运营费 + 273,000 进今日奖池" : "今天已经签到过了，明天再来";
+  loadClaims();
+}
+
+async function loadClaims() {
+  const box = $("claimList");
+  try {
+    const today = Number(await app.today());
+    const items = [];
+    let total = 0n;
+    for (let d = today - 1; d >= Math.max(0, today - 7); d--) {
+      const amt = await app.claimable(account, d);
+      if (amt > 0n) { items.push({ d, amt }); total += amt; }
+    }
+    if (!items.length) { box.innerHTML = '<p class="muted">暂无可领取奖励。</p>'; return; }
+    box.innerHTML = items.map(({ d, amt }) =>
+      `<div class="claimrow"><span>第 ${d} 天奖金</span><span><b>${fmt(amt)} AGC</b>
+       <button class="small" onclick="doClaim(${d})">领取</button></span></div>`).join("") +
+      `<p class="muted" style="margin-top:8px;">合计待领约 ${fmt(total)} AGC（逐日领取）</p>`;
+  } catch (e) { box.innerHTML = '<p class="muted">待领奖励加载失败，稍后刷新。</p>'; }
+}
+
+async function connect() {
+  if (!window.ethereum) { setStatus("没检测到钱包，请用带钱包的浏览器打开（如币安/MetaMask 内置浏览器）"); return; }
+  try {
+    provider = new ethers.BrowserProvider(window.ethereum);
+    const net = await provider.getNetwork();
+    if (net.chainId !== 56n) {
+      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] });
+      provider = new ethers.BrowserProvider(window.ethereum);
+    }
+    signer = await provider.getSigner();
+    account = await signer.getAddress();
+    app = new ethers.Contract(CONTRACT_ADDRESS, APP_ABI, signer);
+    agc = new ethers.Contract(AGC_ADDRESS, AGC_ABI, signer);
+    $("account").textContent = "已连接：" + short(account);
+    $("btnConnect").textContent = "已连接";
+    setStatus("");
+    loadMine();
+  } catch (e) { setStatus("连接失败：" + (e.message || e)); }
+}
+
+async function doCheckIn() {
+  if (!signer) return;
+  try {
+    $("btnCheckIn").disabled = true;
+    const allow = await agc.allowance(account, CONTRACT_ADDRESS);
+    if (allow < FEE) {
+      setStatus("正在授权 AGC（第 1 步，共 2 步）…");
+      const tx1 = await agc.approve(CONTRACT_ADDRESS, FEE);
+      await tx1.wait();
+    }
+    setStatus("正在签到（第 2 步）…");
+    const tx2 = await app.checkIn();
+    await tx2.wait();
+    setStatus("签到成功！70,000 AGC 已销毁，273,000 AGC 已进入今日奖池。");
+    loadPublic(); loadMine();
+  } catch (e) {
+    setStatus("签到失败：" + (e.reason || e.message || e));
+    loadMine();
+  }
+}
+
+async function doClaim(day) {
+  if (!signer) return;
+  try {
+    setStatus("正在领取第 " + day + " 天的奖池份额…");
+    const tx = await app.claim(day);
+    await tx.wait();
+    setStatus("领取成功！");
+    loadPublic(); loadMine();
+  } catch (e) { setStatus("领取失败：" + (e.reason || e.message || e)); }
+}
+window.doClaim = doClaim;
+
+$("btnConnect").onclick = connect;
+$("btnCheckIn").onclick = doCheckIn;
+$("btnShare").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(
+  "我在玩 AGC 燃烧签到，刚签到完——20% 直接销毁，每天 8 点开奖，你也来：" + location.href);
+$("contractAddr").textContent = CONTRACT_ADDRESS;
+$("contractLink").href = "https://bscscan.com/address/" + CONTRACT_ADDRESS;
+loadPublic();
+</script>
+</body>
+</html>
