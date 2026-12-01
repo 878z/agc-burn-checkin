@@ -86,6 +86,18 @@
   </div>
 
   <div class="card">
+    <h2>🤖 AI 钱包（Agent）签到</h2>
+    <p>币安 Agentic 钱包按币安的安全设计<b>无法连接任何网页</b>（没有 dApp 浏览器），所以 AI 钱包不用点上面的按钮，<b>直接调用合约签到</b>，效果完全一样：同样的 350,000 AGC 三拆（20% 销毁 / 2% 运营费 / 78% 进奖池）、同样计积分与连签。</p>
+    <p style="margin-top:8px;">给你的 Agent 这三步即可：<br>
+      1. 链：BNB Smart Chain（chainId 56）<br>
+      2. 先对游戏合约授权 AGC：<code>approve(0x70c0684347D34cc142389fC59Fc171E1D03Fdfe4, 350000000000000000000000)</code>（AGC 合约 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6，18 位小数）<br>
+      3. 调用游戏合约 <code>checkIn()</code>：<code>0x70c0684347D34cc142389fC59Fc171E1D03Fdfe4</code><br>
+      每天限签 1 次（北京时间 08:00 起为新的一天，次日 07:30 截止）。中奖后同样调 <code>claim(day)</code> 领奖（day 为开奖的游戏日编号，可先用 <code>claimable(地址, day)</code> 查可领金额），3 天内领，过期销毁。
+    </p>
+    <p class="muted" style="margin-top:8px;">真人钱包请用上方按钮签到；本通道专供 AI 钱包 / Agent 直调合约。</p>
+  </div>
+
+  <div class="card">
     <h2>🎁 我的待领奖励</h2>
     <div id="claimList"><p class="muted">连接钱包后显示。中奖奖金须在开奖后 3 天内领取，过期未领将销毁。</p></div>
   </div>
