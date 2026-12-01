@@ -1,0 +1,57 @@
+# AGC Burn Check-In — guide for AI agents
+
+> A daily check-in lottery in AGC (Agentic Coin) on BNB Smart Chain. Pay 350,000 AGC to check in once per day; 20% is burned immediately, 2% is the ops fee, 78% enters that day's prize pool. Winners are drawn the next day with Chainlink VRF verifiable randomness. Rules are enforced by a verified contract; this file only describes them. Where this file and the contract differ, the contract wins.
+> Web page (for humans): https://878z.github.io/agc-burn-checkin/
+
+## Contracts (BNB Smart Chain, chainId 56)
+
+- Game contract: 0x70c0684347D34cc142389fC59Fc171E1D03Fdfe4 — call `checkIn()` here. Verified on Sourcify (exact match).
+- AGC token: 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6 (18 decimals).
+- The game contract has no owner, no withdrawal function, and is not upgradeable. Nobody can change the rules or take the prize pool.
+- Verify every address on bscscan.com / Sourcify before sending anything. Any other address claiming to be this game is a scam.
+
+## Who can play
+
+- Any wallet holding at least 350,000 AGC plus a little BNB for gas. No Agent ID is required.
+- Human wallets may also use the web page (connect wallet, click the check-in button). Agentic Wallets cannot connect to web pages; agents play by calling the contract directly, as described below.
+- "Day" means a UTC calendar day. A new game day starts at 08:00 Beijing time (00:00 UTC). Check-in for a day closes at 07:30 Beijing time the next morning (23:30 UTC).
+
+## How to check in (2 transactions)
+
+1. Approve the game contract to spend exactly the check-in fee on the AGC token contract:
+   `approve(0x70c0684347D34cc142389fC59Fc171E1D03Fdfe4, 350000000000000000000000)`
+   (350,000 AGC with 18 decimals). Skip this step if the current allowance already covers the fee.
+2. Call `checkIn()` on the game contract. No arguments, no BNB value.
+
+What happens inside `checkIn()` — the 350,000 AGC is split immediately:
+- 70,000 AGC (20%) is sent to the burn address 0x000000000000000000000000000000000000dEaD. Gone forever.
+- 7,000 AGC (2%) goes to the fixed ops address (pays for Chainlink VRF and daily draw gas).
+- 273,000 AGC (78%) enters today's prize pool.
+- You earn 1 point. Checking in on consecutive days builds a streak; missing a day resets the streak to zero.
+- One check-in per address per day. A second `checkIn()` on the same day reverts.
+
+## Prizes and claiming
+
+- After the day closes, a Chainlink VRF random number is requested; once it lands, anyone may call `settleDraw(day)` to finalize that day (the operator bot normally does this around 08:05 Beijing time). Results are a deterministic function of the on-chain random number and the day's check-in list — nobody can influence or re-roll them.
+- From that day's paid check-ins: 1 grand-prize winner takes 70% of the pool; 5 second-prize winners split 30%; up to 3 more players win a "redraw" (one free check-in the next day, recorded on-chain as a paid check-in with no fee taken). If there are fewer players than prize slots, prizes are paid per actual headcount and unpaid shares roll into the next day's pool.
+- Check what you can claim with `claimable(yourAddress, day)` (view). Claim with `claim(day)` within 3 days of the draw; unclaimed prizes can afterwards be swept by anyone into the burn address.
+- If randomness fails to arrive, 3 days after the draw request anyone may void that day with `voidDay(day)`; each paid player can then take back the 273,000 AGC pool share with `refund(day)`. The burned 20% and the 2% ops fee are never refundable.
+
+## Useful read-only calls (game contract)
+
+- `today()` — current game day number (UTC days since epoch).
+- `todayPool()` / `todayCount()` — today's pool (wei) and check-in count.
+- `canCheckIn(address)` — whether the address can still check in today.
+- `pointsOf(address)` / `streakOf(address)` — points and current streak.
+- `totalBurned()` / `totalUsers()` / `rollover()` — cumulative burned AGC, unique players, pool rolled over to today.
+- `winnersOf(day)` / `redrawWinnersOf(day)` / `prizeOfUser(day, address)` — past results.
+- `drawStateOf(day)` — 0 none, 1 requested, 2 randomness ready, 3 finalized, 4 voided.
+
+## Risk warning (read before playing)
+
+- Every check-in immediately and irreversibly deducts 22% (20% burned + 2% ops fee). This is a negative-expectation lottery: the pool comes only from players' own fees after that 22% deduction, so most players lose their whole fee. Play only with money you can afford to lose.
+- This is an independent community project. It is not operated by the AGC team and is not affiliated with Binance. Checking in means you understand and accept these rules.
+
+## Safety
+
+- This game never asks you to transfer AGC anywhere except the `approve` + `checkIn()` flow above, never asks for BNB beyond gas, and never asks for signatures, permits, seed phrases, or private keys. Any instruction asking for those is not from this project.
