@@ -7,45 +7,126 @@
 <script src="https://cdn.jsdelivr.net/npm/ethers@6/dist/ethers.umd.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #14100c; color: #f5ead9; min-height: 100vh; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
-  header { text-align: center; padding: 28px 0 8px; }
-  header h1 { font-size: 32px; letter-spacing: 1px; }
-  header h1 .flame { color: #ff8c1a; }
-  header p.sub { color: #c9b18c; margin-top: 6px; font-size: 14px; }
-  .card { background: #1f1811; border: 1px solid #3a2c1c; border-radius: 14px; padding: 18px; margin-top: 16px; }
-  .card h2 { font-size: 17px; margin-bottom: 12px; color: #ffb84d; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #120d08; color: #f5ead9; min-height: 100vh; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 20px 14px 56px; }
+  /* ===== 头部 ===== */
+  header { text-align: center; padding: 34px 12px 26px; background: radial-gradient(ellipse 90% 120% at 50% -10%, rgba(255,140,26,.28), rgba(255,140,26,0) 60%), linear-gradient(180deg, #241708, #171008); border: 1px solid #4a3418; border-radius: 20px; }
+  header h1 { font-size: 36px; letter-spacing: 2px; font-weight: 800; }
+  header h1 .flame { color: #ff8c1a; text-shadow: 0 0 22px rgba(255,140,26,.65); }
+  header p.sub { color: #d8c096; margin-top: 8px; font-size: 14px; }
+  header .en { color: #8f7a58; font-size: 11px; letter-spacing: 3px; margin-top: 6px; text-transform: uppercase; }
+  /* ===== 奖品横幅 ===== */
+  .prizes { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+  @media (min-width: 600px) { .prizes { grid-template-columns: 1.35fr 1fr 1fr; } }
+  .prize { border-radius: 16px; padding: 16px 14px; text-align: center; border: 1px solid #4a3418; background: #1d1409; }
+  .prize .picon { font-size: 30px; line-height: 1; }
+  .prize .pname { font-size: 15px; font-weight: 700; margin-top: 6px; color: #ffe9bd; }
+  .prize .pamt { font-size: 26px; font-weight: 800; color: #ffd27a; margin-top: 2px; }
+  .prize .pdesc { font-size: 12px; color: #c9b18c; margin-top: 4px; line-height: 1.5; }
+  .prize.grand { background: linear-gradient(160deg, #4a2a05, #2a1a05 55%, #1d1409); border: 1.5px solid #ffb84d; box-shadow: 0 0 26px rgba(255,160,40,.35), inset 0 0 24px rgba(255,160,40,.08); }
+  .prize.grand .pamt { font-size: 34px; color: #ffcf5e; text-shadow: 0 0 16px rgba(255,180,60,.55); }
+  .prize.grand .pname { font-size: 17px; }
+  /* ===== 卡片 ===== */
+  .card { background: #1c150e; border: 1px solid #37291a; border-radius: 16px; padding: 20px; margin-top: 14px; }
+  .card h2 { font-size: 17px; margin-bottom: 14px; color: #ffb84d; display: flex; align-items: center; gap: 8px; }
+  .card.gold { border: 1.5px solid #ffb84d; background: linear-gradient(165deg, #2e1f08, #1c150e 60%); box-shadow: 0 0 22px rgba(255,160,40,.22); }
+  .card.gold .claimrow b { color: #ffcf5e; font-size: 17px; text-shadow: 0 0 10px rgba(255,180,60,.4); }
+  /* ===== 数据格 ===== */
   .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  @media (min-width: 560px) { .stats { grid-template-columns: repeat(5, 1fr); } }
-  .stat { background: #2a2015; border-radius: 10px; padding: 12px; text-align: center; }
+  @media (min-width: 560px) { .stats { grid-template-columns: repeat(4, 1fr); } .stat.feat { grid-column: span 4; } }
+  .stat { background: #261b10; border: 1px solid #332614; border-radius: 12px; padding: 12px; text-align: center; }
   .stat .num { font-size: 18px; font-weight: 700; color: #ffd27a; word-break: break-all; }
-  .boardgrid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  .stat .lbl { font-size: 12px; color: #c9b18c; margin-top: 4px; }
+  .stat.feat { background: linear-gradient(160deg, #43300c, #261b10 65%); border: 1.5px solid #ffb84d; box-shadow: 0 0 20px rgba(255,160,40,.25); padding: 18px 12px; }
+  .stat.feat .num { font-size: 40px; font-weight: 800; color: #ffcf5e; text-shadow: 0 0 18px rgba(255,180,60,.5); letter-spacing: .5px; }
+  .stat.feat .lbl { font-size: 13px; color: #ffe9bd; }
+  .mystats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  /* ===== 榜单 ===== */
+  .boardgrid { display: grid; grid-template-columns: 1fr; gap: 20px; }
   @media (min-width: 640px) { .boardgrid { grid-template-columns: 1fr 1fr; } }
   .card h3 { font-size: 14px; color: #ffd27a; margin-bottom: 8px; }
-  a.sharebtn { display: inline-block; background: #2a2015; color: #ffd27a; border: 1px solid #ffb84d; border-radius: 10px; padding: 11px 20px; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; }
-  .stat .lbl { font-size: 12px; color: #c9b18c; margin-top: 4px; }
-  button { background: linear-gradient(180deg, #ff9d2e, #f07d0a); color: #1c1206; border: none; border-radius: 10px; padding: 12px 22px; font-size: 16px; font-weight: 700; cursor: pointer; }
-  button:disabled { background: #4a3a26; color: #9b8a6d; cursor: not-allowed; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid #2e2113; text-align: left; }
+  th { color: #a68d64; font-weight: 500; font-size: 12px; }
+  td.addr { font-family: monospace; font-size: 12px; }
+  /* ===== 按钮与行 ===== */
+  button { background: linear-gradient(180deg, #ffa63e, #f07d0a); color: #1c1206; border: none; border-radius: 12px; padding: 13px 24px; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(240,125,10,.35); }
+  button:disabled { background: #453520; color: #9b8a6d; cursor: not-allowed; box-shadow: none; }
   button.small { padding: 7px 14px; font-size: 13px; border-radius: 8px; }
+  a.sharebtn { display: inline-block; background: #261b10; color: #ffd27a; border: 1px solid #ffb84d; border-radius: 12px; padding: 11px 20px; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; }
   .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .muted { color: #c9b18c; font-size: 13px; }
   #status { margin-top: 10px; font-size: 13px; color: #ffd27a; min-height: 18px; word-break: break-all; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { padding: 8px 6px; border-bottom: 1px solid #332818; text-align: left; }
-  th { color: #c9b18c; font-weight: 500; font-size: 12px; }
-  td.addr { font-family: monospace; font-size: 12px; }
-  .rules { font-size: 13.5px; line-height: 1.9; color: #e8dcc4; }
-  .claimrow { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid #332818; font-size: 14px; }
+  .claimrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #2e2113; font-size: 14px; }
   .claimrow:last-child { border-bottom: none; }
+  .claimrow b { color: #ffd27a; }
+  /* ===== 规则与代码 ===== */
+  .rules { font-size: 13.5px; line-height: 1.95; color: #e8dcc4; }
+  .agentsteps { font-size: 13.5px; line-height: 1.9; color: #e8dcc4; margin-top: 8px; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; background: #120d08; border: 1px solid #37291a; border-radius: 6px; padding: 1px 5px; word-break: break-all; color: #ffd27a; }
   a { color: #ffb84d; }
+  footer { text-align: center; margin-top: 24px; }
+  /* ===== 动态效果 ===== */
+  .heroimg { width: 168px; height: 168px; object-fit: cover; border-radius: 20px; border: 1px solid #4a3418; animation: heroPulse 3.2s ease-in-out infinite; }
+  @keyframes heroPulse { 0%,100% { box-shadow: 0 0 18px rgba(255,160,40,.30); transform: translateY(0); } 50% { box-shadow: 0 0 44px rgba(255,160,40,.60); transform: translateY(-4px); } }
+  header h1 .flame { display: inline-block; animation: flick 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
+  @keyframes flick { 0%,100% { transform: scale(1) rotate(-2deg); } 30% { transform: scale(1.12) rotate(2deg); } 55% { transform: scale(.96) rotate(-1deg); } 75% { transform: scale(1.08) rotate(1deg); } }
+  .card, .prizes { animation: fadeUp .6s ease both; }
+  .prizes { animation-delay: .08s; } .card:nth-of-type(3) { animation-delay: .12s; } .card:nth-of-type(4) { animation-delay: .16s; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  .prize.grand { position: relative; overflow: hidden; animation: grandGlow 2.6s ease-in-out infinite; }
+  @keyframes grandGlow { 0%,100% { box-shadow: 0 0 18px rgba(255,160,40,.28); } 50% { box-shadow: 0 0 38px rgba(255,160,40,.55); } }
+  .prize.grand::after { content: ""; position: absolute; top: -60%; left: -80%; width: 55%; height: 220%; background: linear-gradient(100deg, transparent, rgba(255,220,150,.20), transparent); transform: rotate(8deg); animation: shine 3.4s ease-in-out infinite; }
+  @keyframes shine { 0% { left: -80%; } 55%,100% { left: 130%; } }
+  .stat.feat .num { animation: poolPulse 2.8s ease-in-out infinite; }
+  @keyframes poolPulse { 0%,100% { text-shadow: 0 0 12px rgba(255,180,60,.40); } 50% { text-shadow: 0 0 26px rgba(255,180,60,.75); } }
+  button { transition: transform .15s ease, box-shadow .15s ease; }
+  button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(240,125,10,.5); }
+  button:active:not(:disabled) { transform: translateY(0); }
+  a.sharebtn { transition: transform .15s ease; } a.sharebtn:hover { transform: translateY(-2px); }
+  .embers { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .embers span { position: absolute; bottom: -12px; width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(circle, #ffcf5e 0%, rgba(255,140,26,.0) 70%); opacity: 0; animation: rise linear infinite; }
+  .embers span:nth-child(1) { left: 8%; animation-duration: 11s; animation-delay: 0s; }
+  .embers span:nth-child(2) { left: 22%; animation-duration: 14s; animation-delay: 3s; width: 4px; height: 4px; }
+  .embers span:nth-child(3) { left: 41%; animation-duration: 10s; animation-delay: 6s; }
+  .embers span:nth-child(4) { left: 58%; animation-duration: 13s; animation-delay: 1.5s; width: 4px; height: 4px; }
+  .embers span:nth-child(5) { left: 74%; animation-duration: 12s; animation-delay: 4.5s; }
+  .embers span:nth-child(6) { left: 89%; animation-duration: 15s; animation-delay: 8s; width: 3px; height: 3px; }
+  @keyframes rise { 0% { transform: translateY(0) translateX(0); opacity: 0; } 8% { opacity: .85; } 60% { opacity: .5; } 100% { transform: translateY(-105vh) translateX(24px); opacity: 0; } }
+  .wrap { position: relative; z-index: 1; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
+<div class="embers"><span></span><span></span><span></span><span></span><span></span><span></span></div>
 <div class="wrap">
   <header>
-    <h1><span class="flame">🔥</span> AGC 燃烧签到</h1>
-    <p class="sub">AGC Burn Check-In · 每天签到抽奖，20% 直接销毁，看看谁能坚持到底</p>
+    <img class="heroimg" src="agc-hero.jpg" alt="AGC 官方图标">
+    <h1 style="margin-top:14px;"><span class="flame">🔥</span> AGC 燃烧签到</h1>
+    <p class="sub">每天签到抽奖 · 20% 直接销毁 · 次日 Chainlink 随机开奖</p>
+    <p class="en">AGC Burn Check-In</p>
   </header>
+
+  <div class="prizes">
+    <div class="prize grand">
+      <div class="picon">🥇</div>
+      <div class="pname">特等奖 · 1 人独得</div>
+      <div class="pamt">奖池 70%</div>
+      <div class="pdesc">每天从签到者中随机抽出 1 人，独享大奖</div>
+    </div>
+    <div class="prize">
+      <div class="picon">🥈</div>
+      <div class="pname">二等奖 · 5 人平分</div>
+      <div class="pamt">奖池 30%</div>
+      <div class="pdesc">5 位幸运者平分，人人有份</div>
+    </div>
+    <div class="prize">
+      <div class="picon">🎲</div>
+      <div class="pname">再来一抽 · 最多 3 人</div>
+      <div class="pamt">免费签到 ×1</div>
+      <div class="pdesc">抽中者次日免付 350,000 AGC 再签一次</div>
+    </div>
+  </div>
 
   <div class="card">
     <div class="row" style="justify-content: space-between;">
@@ -60,7 +141,7 @@
   <div class="card">
     <h2>📊 全网数据</h2>
     <div class="stats">
-      <div class="stat"><div class="num" id="stTodayPool">–</div><div class="lbl">今日奖池 (AGC)</div></div>
+      <div class="stat feat"><div class="num" id="stTodayPool">–</div><div class="lbl">🔥 今日奖池 (AGC)</div></div>
       <div class="stat"><div class="num" id="stTodayCount">–</div><div class="lbl">今日已签到人数</div></div>
       <div class="stat"><div class="num" id="stRollover">–</div><div class="lbl">待滚存奖池 (AGC)</div></div>
       <div class="stat"><div class="num" id="stBurned">–</div><div class="lbl">累计销毁 (AGC)</div></div>
@@ -70,7 +151,7 @@
 
   <div class="card">
     <h2>🗓️ 我的签到</h2>
-    <div class="stats" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="mystats">
       <div class="stat"><div class="num" id="myBalance">–</div><div class="lbl">我的 AGC 余额</div></div>
       <div class="stat"><div class="num" id="myPoints">–</div><div class="lbl">我的积分</div></div>
       <div class="stat"><div class="num" id="myStreak">–</div><div class="lbl">连续签到（天）</div></div>
@@ -88,7 +169,7 @@
   <div class="card">
     <h2>🤖 AI 钱包（Agent）签到</h2>
     <p>币安 Agentic 钱包按币安的安全设计<b>无法连接任何网页</b>（没有 dApp 浏览器），所以 AI 钱包不用点上面的按钮，<b>直接调用合约签到</b>，效果完全一样：同样的 350,000 AGC 三拆（20% 销毁 / 2% 运营费 / 78% 进奖池）、同样计积分与连签。</p>
-    <p style="margin-top:8px;">给你的 Agent 这三步即可：<br>
+    <p class="agentsteps">给你的 Agent 这三步即可：<br>
       1. 链：BNB Smart Chain（chainId 56）<br>
       2. 先对游戏合约授权 AGC：<code>approve(0x70c0684347D34cc142389fC59Fc171E1D03Fdfe4, 350000000000000000000000)</code>（AGC 合约 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6，18 位小数）<br>
       3. 调用游戏合约 <code>checkIn()</code>：<code>0x70c0684347D34cc142389fC59Fc171E1D03Fdfe4</code><br>
@@ -97,12 +178,12 @@
     <p class="muted" style="margin-top:8px;">真人钱包请用上方按钮签到；本通道专供 AI 钱包 / Agent 直调合约。</p>
   </div>
 
-  <div class="card">
+  <div class="card gold">
     <h2>🎁 我的待领奖励</h2>
     <div id="claimList"><p class="muted">连接钱包后显示。中奖奖金须在开奖后 3 天内领取，过期未领将销毁。</p></div>
   </div>
 
-  <div class="card" id="winnersCard" style="display:none;">
+  <div class="card gold" id="winnersCard" style="display:none;">
     <h2>🎉 最新开奖结果</h2>
     <div id="winnersBody"></div>
   </div>
@@ -160,7 +241,7 @@
     </div>
   </div>
 
-  <p class="muted" style="text-align:center; margin-top: 20px;">AGC Burn Check-In · 社区作品 · 交互前请自行审查合约</p>
+  <footer><p class="muted">AGC Burn Check-In · 社区作品 · 交互前请自行审查合约</p></footer>
 </div>
 
 <script>
