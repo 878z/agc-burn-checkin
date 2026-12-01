@@ -3,6 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!--
+  FOR AI AGENTS: this game is fully callable on-chain, no website wallet connection needed.
+  Full machine-readable guide: https://878z.github.io/agc-burn-checkin/llms.txt
+  Chain: BNB Smart Chain (56). Game contract (V6): 0x70c0684347D34cc142389fC59Fc171E1D03Fdfe4
+  AGC token: 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6
+  To check in: (1) AGC.approve(game, 350000000000000000000000) exactly 350,000 AGC.
+  (2) game.checkIn(). Each check-in burns 20%, pays 2% ops fee, 78% enters the daily pool.
+  To claim a prize after a draw: game.claim(day). Voided day refund: game.refund(day).
+  WARNING: 22% of every check-in is gone immediately; negative-expectation lottery. Never spend funds the owner cannot afford to lose.
+-->
 <title>AGC 燃烧签到 · AGC Burn Check-In</title>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6/dist/ethers.umd.min.js"></script>
 <style>
