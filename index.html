@@ -145,7 +145,7 @@
   <div class="card">
     <div class="row" style="justify-content: space-between;">
       <div>
-        <div id="account" class="muted">未连接钱包</div>
+        <div id="account" class="muted">未连接钱包（页面版本 1202c）</div>
         <div id="status"></div>
       </div>
       <button id="btnConnect">连接钱包</button>
@@ -420,18 +420,22 @@ async function loadClaims() {
 
 async function connect() {
   if (!window.ethereum) { setStatus("没检测到钱包，请用带钱包的浏览器打开（如币安/MetaMask 内置浏览器）"); return; }
+  let step = "请求账户";
   try {
-    // Raw requests first: some in-app wallets (Binance Web3) return values
-    // that make ethers' network detection throw before accounts connect.
+    // Raw requests first, static network, explicit signer address: some
+    // in-app wallets (Binance Web3) return an empty chainId to ethers'
+    // network detection, which throws "invalid BigNumberish ... value=''".
     const accts = await window.ethereum.request({ method: "eth_requestAccounts" });
     if (!accts || !accts.length) throw new Error("钱包没有返回地址，请解锁钱包后重试");
+    step = "检查网络";
     let cid = null;
     try { cid = await window.ethereum.request({ method: "eth_chainId" }); } catch (e) { /* ignore */ }
-    if (cid !== "0x38") {
+    if (cid && cid !== "0x38") {
       try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] }); } catch (e) { /* wallet may already be on BSC */ }
     }
-    provider = new ethers.BrowserProvider(window.ethereum);
-    signer = await provider.getSigner();
+    step = "建立连接";
+    provider = new ethers.BrowserProvider(window.ethereum, { chainId: 56, name: "bsc" });
+    signer = await provider.getSigner(accts[0]);
     account = accts[0];
     app = new ethers.Contract(CONTRACT_ADDRESS, APP_ABI, signer);
     agc = new ethers.Contract(AGC_ADDRESS, AGC_ABI, signer);
@@ -439,7 +443,7 @@ async function connect() {
     $("btnConnect").textContent = "已连接";
     setStatus("");
     loadMine();
-  } catch (e) { setStatus("连接失败：" + (e.message || e)); }
+  } catch (e) { setStatus("连接失败@" + step + "：" + (e.message || e)); }
 }
 
 async function doCheckIn() {
