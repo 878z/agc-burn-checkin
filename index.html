@@ -152,8 +152,8 @@
 </div>
 
 <script>
-// ======== 配置（V5 部署后只需改这一行地址）========
-const CONTRACT_ADDRESS = "0x2361E10c939330893EF80C5835A8F35E18eD1437"; // V5 正式地址（2026-12-01 已部署上链，Sourcify exact match）
+// ======== 配置（V6 部署后只需改这一行地址）========
+const CONTRACT_ADDRESS = "0x70c0684347D34cc142389fC59Fc171E1D03Fdfe4"; // V6 正式地址（2026-12-01 已部署上链，Sourcify exact match）
 const AGC_ADDRESS = "0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6";
 const BSC_RPC = "https://bsc-dataseed.bnbchain.org";
 const FEE = 350000n * 10n ** 18n;
@@ -253,7 +253,7 @@ async function loadBoard() {
 async function loadWinners() {
   try {
     const today = Number(await readApp.today());
-    // 从昨天往前找最近一个已开奖（V5 DrawState.Done = 3）的日子
+    // 从昨天往前找最近一个已开奖（V6 DrawState.Done = 3）的日子
     for (let d = today - 1; d >= Math.max(0, today - 14); d--) {
       const st = Number(await readApp.drawStateOf(d));
       if (st !== 3) continue;
