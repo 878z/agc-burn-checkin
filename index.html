@@ -421,14 +421,18 @@ async function loadClaims() {
 async function connect() {
   if (!window.ethereum) { setStatus("没检测到钱包，请用带钱包的浏览器打开（如币安/MetaMask 内置浏览器）"); return; }
   try {
-    provider = new ethers.BrowserProvider(window.ethereum);
-    const net = await provider.getNetwork();
-    if (net.chainId !== 56n) {
-      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] });
-      provider = new ethers.BrowserProvider(window.ethereum);
+    // Raw requests first: some in-app wallets (Binance Web3) return values
+    // that make ethers' network detection throw before accounts connect.
+    const accts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    if (!accts || !accts.length) throw new Error("钱包没有返回地址，请解锁钱包后重试");
+    let cid = null;
+    try { cid = await window.ethereum.request({ method: "eth_chainId" }); } catch (e) { /* ignore */ }
+    if (cid !== "0x38") {
+      try { await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] }); } catch (e) { /* wallet may already be on BSC */ }
     }
+    provider = new ethers.BrowserProvider(window.ethereum);
     signer = await provider.getSigner();
-    account = await signer.getAddress();
+    account = accts[0];
     app = new ethers.Contract(CONTRACT_ADDRESS, APP_ABI, signer);
     agc = new ethers.Contract(AGC_ADDRESS, AGC_ABI, signer);
     $("account").textContent = "已连接：" + short(account);
