@@ -232,7 +232,7 @@
       · 当日参与人数（付费签到与免费额度签到都算）<b>不满 3 人时不开奖</b>：该期直接作废，付费签到者全额退回 <b>350,000 AGC</b>，不销毁、不收运营费。<br>
       · 次日开奖先钉住一个<b>还没出的未来区块</b>、用它的<b>区块哈希</b>当随机种子（钉住时该区块还不存在、哈希无人能知），之后<b>任何人都可以触发结算开奖</b>（合约不会自动开奖，运营机器人每日早间会代为触发，你也可以自己在链上触发）：从前一天签到者中抽<b>特等奖 1 人，独得奖池 70%</b>；<b>二等奖 5 人，平分奖池 30%</b>；再抽最多 <b>3 人获「再来一抽」</b>（免费签到一次）；其余为谢谢惠顾。人不够时按实际人数发，没发出的份额<b>滚入下一日奖池</b>。结果只由已上链的种子与签到名单决定，谁触发都一样，没法重摇。<br>
       · 奖金须在<b>开奖后 3 天内</b>领取；过期未领的奖金任何人可调用销毁进黑洞——合约里不留死钱。<br>
-      · 万一开奖一直没完成：该游戏日 +3 天后（按期号算，不是按请求时间算）任何人可作废那一天，付费签到者可各自<b>全额取回 350,000 AGC</b>（托管未拆分、原额退回；用「再来一抽」免费额度签到的没付过费、无退款，但照常参加开奖）。<br>
+      · 万一某期<b>已被请求开奖、却一直无人揭晓</b>：该游戏日 +3 天后（按期号算，不是按请求时间算）任何人可作废那一天，付费签到者可各自<b>全额取回 350,000 AGC</b>（托管未拆分、原额退回；用「再来一抽」免费额度签到的没付过费、无退款，但照常参加开奖）。<b>从未被请求开奖的一天不能作废</b>，只能由任何人调用 requestDraw 发起开奖。<br>
       · 每次签到 +1 积分；连续每天签到积累连签天数，断一天清零重计。<br>
       · 合约<b>无管理员、无提款功能、不可升级</b>：钱只能按上面规则流动，部署者也拿不走；运营地址只是固定收 2% 运营费，不能改规则、不能动奖池。<br>
       · 合约地址：<a id="contractLink" href="#" target="_blank" rel="noopener"><span id="contractAddr">待公布</span></a>
@@ -242,7 +242,7 @@
   <div class="card">
     <h2 data-i18n="riskTitle">⚠️ 风险提示与免责声明</h2>
     <div class="rules" data-i18n-html="riskHtml">
-      · <b>开奖结算时才扣除 22%</b>：70,000 AGC（20%）销毁、7,000 AGC（2%）为运营费；结算前签到费全额托管——若那一天作废（如人数不满 3 人、或开奖一直未完成），350,000 AGC 全额退回、一分不扣。<br>
+      · <b>开奖结算时才扣除 22%</b>：70,000 AGC（20%）销毁、7,000 AGC（2%）为运营费；结算前签到费全额托管——若那一天作废（如人数不满 3 人、或已请求开奖却一直无人揭晓），350,000 AGC 全额退回、一分不扣。<br>
       · 这是一个<b>负期望的彩票游戏</b>：奖池只来自参与者自己的签到费、且先扣掉 22%，大多数参与者会<b>损失全部签到费</b>。请只用闲钱参与，量力而行，不要借钱玩。<br>
       · <b>免责声明</b>：本项目是<b>独立社区项目</b>，由社区维护者运营，<b>不由 AGC（Agentic Coin）团队运营，与 Binance 无关</b>，AGC 团队未对本项目作任何背书。参与即视为你已理解并接受上述风险。
     </div>
@@ -254,7 +254,7 @@
       · 开奖随机数来自<b>未来区块哈希</b>：开奖时先钉住约 15 秒后才出的一个区块（钉住时该区块还不存在、哈希无人能知），出块后取其哈希与期号、合约地址混合成种子，再由种子确定性导出中奖名单。取哈希走 <b>EIP-2935 历史区块合约</b>，揭晓窗口长达约 8191 个区块（约 1 小时），不怕网络拥堵错过。全程纯链上，无外部服务、无预言机费用。<br>
       · 游戏合约<b>无所有者、无提款功能、不可升级</b>，谁都改不了规则、动不了奖池；开奖三步（钉块、揭晓、结算）全部无权限、任何人可触发。钉住的区块<b>永远无法更改——合约里根本没有重钉函数</b>：就算有人算出结果不满意，也没法靠「不揭晓、等过期换新块」来重掷；错过窗口的唯一出路是作废退款。<br>
       · 如实说明：区块哈希的防操纵强度弱于 Chainlink VRF——出块者理论上可弃掉对自己不利的块，但弃块损失的出块奖励远高于本游戏每日奖池（约几 U），为这点奖池作弊不划算。本游戏奖池规模小，采用此方案换取零费用、零外部依赖。<br>
-      · 如果某期开奖一直无人揭晓，该期在游戏日 +3 天后可被任何人作废，付费签到者可各自全额取回 350,000 AGC（免费额度签到未付费、无退款），钱不会锁死在合约里。
+      · 如果某期已被请求开奖、却一直无人揭晓，该期在游戏日 +3 天后可被任何人作废，付费签到者可各自全额取回 350,000 AGC（免费额度签到未付费、无退款），钱不会锁死在合约里。中奖者和他们的 agent 也可以自己调用 revealDraw 揭晓，不必等运营方；运营机器人每天也会照常揭晓。
     </div>
   </div>
 
@@ -369,19 +369,19 @@ const I18N = {
       · 当日参与人数（付费签到与免费额度签到都算）<b>不满 3 人时不开奖</b>：该期直接作废，付费签到者全额退回 <b>350,000 AGC</b>，不销毁、不收运营费。<br>
       · 次日开奖先钉住一个<b>还没出的未来区块</b>、用它的<b>区块哈希</b>当随机种子（钉住时该区块还不存在、哈希无人能知），之后<b>任何人都可以触发结算开奖</b>（合约不会自动开奖，运营机器人每日早间会代为触发，你也可以自己在链上触发）：从前一天签到者中抽<b>特等奖 1 人，独得奖池 70%</b>；<b>二等奖 5 人，平分奖池 30%</b>；再抽最多 <b>3 人获「再来一抽」</b>（免费签到一次）；其余为谢谢惠顾。人不够时按实际人数发，没发出的份额<b>滚入下一日奖池</b>。结果只由已上链的种子与签到名单决定，谁触发都一样，没法重摇。<br>
       · 奖金须在<b>开奖后 3 天内</b>领取；过期未领的奖金任何人可调用销毁进黑洞——合约里不留死钱。<br>
-      · 万一开奖一直没完成：该游戏日 +3 天后（按期号算，不是按请求时间算）任何人可作废那一天，付费签到者可各自<b>全额取回 350,000 AGC</b>（托管未拆分、原额退回；用「再来一抽」免费额度签到的没付过费、无退款，但照常参加开奖）。<br>
+      · 万一某期<b>已被请求开奖、却一直无人揭晓</b>：该游戏日 +3 天后（按期号算，不是按请求时间算）任何人可作废那一天，付费签到者可各自<b>全额取回 350,000 AGC</b>（托管未拆分、原额退回；用「再来一抽」免费额度签到的没付过费、无退款，但照常参加开奖）。<b>从未被请求开奖的一天不能作废</b>，只能由任何人调用 requestDraw 发起开奖。<br>
       · 每次签到 +1 积分；连续每天签到积累连签天数，断一天清零重计。<br>
       · 合约<b>无管理员、无提款功能、不可升级</b>：钱只能按上面规则流动，部署者也拿不走；运营地址只是固定收 2% 运营费，不能改规则、不能动奖池。<br>
       · 合约地址：<a id="contractLink" href="#" target="_blank" rel="noopener"><span id="contractAddr">待公布</span></a>`,
     riskTitle: "⚠️ 风险提示与免责声明",
-    riskHtml: `· <b>开奖结算时才扣除 22%</b>：70,000 AGC（20%）销毁、7,000 AGC（2%）为运营费；结算前签到费全额托管——若那一天作废（如人数不满 3 人、或开奖一直未完成），350,000 AGC 全额退回、一分不扣。<br>
+    riskHtml: `· <b>开奖结算时才扣除 22%</b>：70,000 AGC（20%）销毁、7,000 AGC（2%）为运营费；结算前签到费全额托管——若那一天作废（如人数不满 3 人、或已请求开奖却一直无人揭晓），350,000 AGC 全额退回、一分不扣。<br>
       · 这是一个<b>负期望的彩票游戏</b>：奖池只来自参与者自己的签到费、且先扣掉 22%，大多数参与者会<b>损失全部签到费</b>。请只用闲钱参与，量力而行，不要借钱玩。<br>
       · <b>免责声明</b>：本项目是<b>独立社区项目</b>，由社区维护者运营，<b>不由 AGC（Agentic Coin）团队运营，与 Binance 无关</b>，AGC 团队未对本项目作任何背书。参与即视为你已理解并接受上述风险。`,
     vrfTitle: "🎲 开奖随机数披露",
     vrfHtml: `· 开奖随机数来自<b>未来区块哈希</b>：开奖时先钉住约 15 秒后才出的一个区块（钉住时该区块还不存在、哈希无人能知），出块后取其哈希与期号、合约地址混合成种子，再由种子确定性导出中奖名单。取哈希走 <b>EIP-2935 历史区块合约</b>，揭晓窗口长达约 8191 个区块（约 1 小时），不怕网络拥堵错过。全程纯链上，无外部服务、无预言机费用。<br>
 · 游戏合约<b>无所有者、无提款功能、不可升级</b>，谁都改不了规则、动不了奖池；开奖三步（钉块、揭晓、结算）全部无权限、任何人可触发。钉住的区块<b>永远无法更改——合约里根本没有重钉函数</b>：就算有人算出结果不满意，也没法靠「不揭晓、等过期换新块」来重掷；错过窗口的唯一出路是作废退款。<br>
 · 如实说明：区块哈希的防操纵强度弱于 Chainlink VRF——出块者理论上可弃掉对自己不利的块，但弃块损失的出块奖励远高于本游戏每日奖池（约几 U），为这点奖池作弊不划算。本游戏奖池规模小，采用此方案换取零费用、零外部依赖。<br>
-· 如果某期开奖一直无人揭晓，该期在游戏日 +3 天后可被任何人作废，付费签到者可各自全额取回 350,000 AGC（免费额度签到未付费、无退款），钱不会锁死在合约里。,
+· 如果某期已被请求开奖、却一直无人揭晓，该期在游戏日 +3 天后可被任何人作废，付费签到者可各自全额取回 350,000 AGC（免费额度签到未付费、无退款），钱不会锁死在合约里。中奖者和他们的 agent 也可以自己调用 revealDraw 揭晓，不必等运营方；运营机器人每天也会照常揭晓。,
     footerText: "AGC Burn Check-In · 社区作品 · 交互前请自行审查合约",
     contractTba: "待公布",
     errNoWallet: "没检测到钱包，请用带钱包的浏览器打开（如币安/MetaMask 内置浏览器）",
@@ -469,19 +469,19 @@ const I18N = {
       · If a day has <b>fewer than 3 participants</b> (paid and free-credit check-ins both count), there is <b>no draw</b>: the day is voided and paid check-ins are refunded the full <b>350,000 AGC</b> — no burn, no ops fee.<br>
       · The next day, the draw first pins a <b>future block that does not exist yet</b> and uses its <b>block hash</b> as the random seed (the block does not exist at pin time, so nobody can know its hash); after that, <b>anyone can trigger the settlement draw</b> (the contract does not draw automatically — the ops bot triggers it every morning, and you can also trigger it on-chain yourself): from the previous day's check-ins, <b>one grand-prize winner takes 70% of the pool</b>; <b>five second-prize winners split 30% of the pool</b>; up to <b>3 more players win "One More Draw"</b> (one free check-in); everyone else gets a thank-you. If there are fewer players than prize slots, prizes are paid by actual headcount, and unawarded shares <b>roll over into the next day's pool</b>. The result is fully determined by the on-chain seed and the check-in list — whoever triggers it gets the same result, and it cannot be re-rolled.<br>
       · Prizes must be claimed <b>within 3 days of the draw</b>; after that, anyone can burn the unclaimed prize into the black hole — no dead money stays in the contract.<br>
-      · If a draw is never completed: once the game day is more than 3 days past (day+3, counted from the game day, not from the request), anyone can void that day, and paid check-ins can each take back the <b>full 350,000 AGC</b> (the escrow was never split, so the refund is the full amount; free-credit check-ins paid nothing and get no refund, but they do enter the draw like everyone else).<br>
+      · If a draw was requested but never revealed: once the game day is more than 3 days past (day+3, counted from the game day, not from the request), anyone can void that day, and paid check-ins can each take back the <b>full 350,000 AGC</b> (the escrow was never split, so the refund is the full amount; free-credit check-ins paid nothing and get no refund, but they do enter the draw like everyone else). A day that was <b>never requested cannot be voided</b> — it can only be drawn, by anyone calling requestDraw.<br>
       · Each check-in earns +1 point; checking in every day builds your streak — miss a day and it resets to zero.<br>
       · The contract has <b>no admin, no withdrawal function, and is not upgradeable</b>: funds can only move by the rules above, and not even the deployer can take them. The ops address only collects the fixed 2% ops fee — it cannot change the rules or touch the pool.<br>
       · Contract address: <a id="contractLink" href="#" target="_blank" rel="noopener"><span id="contractAddr">TBA</span></a>`,
     riskTitle: "⚠️ Risk Warning & Disclaimer",
-    riskHtml: `· <b>22% of every check-in is deducted at settlement</b>: 70,000 AGC (20%) is burned and 7,000 AGC (2%) is the ops fee. Until settlement the full fee sits in escrow — if the day is voided (e.g. fewer than 3 participants, or the draw never completes), the full 350,000 AGC is refunded and nothing is deducted.<br>
+    riskHtml: `· <b>22% of every check-in is deducted at settlement</b>: 70,000 AGC (20%) is burned and 7,000 AGC (2%) is the ops fee. Until settlement the full fee sits in escrow — if the day is voided (e.g. fewer than 3 participants, or a requested draw is never revealed), the full 350,000 AGC is refunded and nothing is deducted.<br>
       · This is a <b>negative-expectation lottery game</b>: the pool comes only from participants' own check-in fees, minus 22% up front, so most participants will <b>lose their entire check-in fee</b>. Only play with money you can afford to lose, play within your means, and never borrow money to play.<br>
       · <b>Disclaimer</b>: this is an <b>independent community project</b> run by community maintainers. It is <b>not operated by the AGC (Agentic Coin) team and is not affiliated with Binance</b>, and the AGC team has not endorsed this project in any way. By participating, you acknowledge and accept the risks above.`,
     vrfTitle: "🎲 Draw Randomness Disclosure",
     vrfHtml: `· Draw randomness comes from a <b>future block hash</b>: the draw first pins a block that will only be produced ~15 seconds later (at pin time the block does not exist and nobody can know its hash); once produced, its hash is mixed with the day number and the contract address into the seed, and the winner list is derived deterministically from that seed. The hash is read through the <b>EIP-2935 history contract</b>, giving a reveal window of ~8,191 blocks (~1 hour), so a reveal cannot realistically be missed. Fully on-chain — no external service, no oracle fees.<br>
 · The game contract has <b>no owner, no withdrawal function, and is not upgradeable</b> — nobody can change the rules or touch the pool. All three draw steps (pin, reveal, settle) are permissionless. The pinned block <b>can never be changed — the contract has no re-pin function at all</b>: even if someone computes an outcome they dislike, they cannot re-roll by withholding the reveal and waiting for a new block; a missed window leads only to voiding with refunds.<br>
 · Honest note: block-hash randomness is weaker against manipulation than Chainlink VRF — a block producer could in theory withhold a block whose hash favors someone else, but withholding forfeits the block reward, which is worth far more than this game's daily pool (a few USDT). At this pool size the trade-off buys zero fees and zero external dependencies.<br>
-· If a day's draw is never revealed, anyone can void that day once the game day is more than 3 days past (day+3) and every paid participant can take back the full 350,000 AGC (free-credit check-ins paid nothing and get no refund) — funds can never be locked in the contract.,
+· If a day was requested but never revealed, anyone can void that day once the game day is more than 3 days past (day+3) and every paid participant can take back the full 350,000 AGC (free-credit check-ins paid nothing and get no refund) — funds can never be locked in the contract. Winners and their agents can call revealDraw themselves; the operator bot also reveals every day.,
     footerText: "AGC Burn Check-In · A community project · Always review the contract yourself before interacting",
     contractTba: "TBA",
     errNoWallet: "No wallet detected. Please open this page in a wallet browser (e.g. the Binance or MetaMask in-app browser).",
