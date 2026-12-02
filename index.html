@@ -243,7 +243,7 @@
     <h2 data-i18n="riskTitle">⚠️ 风险提示与免责声明</h2>
     <div class="rules" data-i18n-html="riskHtml">
       · <b>开奖结算时才扣除 22%</b>：70,000 AGC（20%）销毁、7,000 AGC（2%）为运营费；结算前签到费全额托管——若那一天作废（如人数不满 3 人、或已请求开奖却一直无人揭晓），350,000 AGC 全额退回、一分不扣。<br>
-      · 这是一个<b>负期望的彩票游戏</b>：奖池只来自参与者自己的签到费、且先扣掉 22%，大多数参与者会<b>损失全部签到费</b>。请只用闲钱参与，量力而行，不要借钱玩。<br>
+      · 这是一个<b>负期望的彩票游戏</b>：奖池只来自参与者自己的签到费——开奖结算时才从托管的签到费中扣除 22%（20% 销毁＋2% 运营费），剩余 78% 才是奖池，大多数参与者会<b>损失全部签到费</b>。请只用闲钱参与，量力而行，不要借钱玩。<br>
       · <b>免责声明</b>：本项目是<b>独立社区项目</b>，由社区维护者运营，<b>不由 AGC（Agentic Coin）团队运营，与 Binance 无关</b>，AGC 团队未对本项目作任何背书。参与即视为你已理解并接受上述风险。
     </div>
   </div>
@@ -375,7 +375,7 @@ const I18N = {
       · 合约地址：<a id="contractLink" href="#" target="_blank" rel="noopener"><span id="contractAddr">待公布</span></a>`,
     riskTitle: "⚠️ 风险提示与免责声明",
     riskHtml: `· <b>开奖结算时才扣除 22%</b>：70,000 AGC（20%）销毁、7,000 AGC（2%）为运营费；结算前签到费全额托管——若那一天作废（如人数不满 3 人、或已请求开奖却一直无人揭晓），350,000 AGC 全额退回、一分不扣。<br>
-      · 这是一个<b>负期望的彩票游戏</b>：奖池只来自参与者自己的签到费、且先扣掉 22%，大多数参与者会<b>损失全部签到费</b>。请只用闲钱参与，量力而行，不要借钱玩。<br>
+      · 这是一个<b>负期望的彩票游戏</b>：奖池只来自参与者自己的签到费——开奖结算时才从托管的签到费中扣除 22%（20% 销毁＋2% 运营费），剩余 78% 才是奖池，大多数参与者会<b>损失全部签到费</b>。请只用闲钱参与，量力而行，不要借钱玩。<br>
       · <b>免责声明</b>：本项目是<b>独立社区项目</b>，由社区维护者运营，<b>不由 AGC（Agentic Coin）团队运营，与 Binance 无关</b>，AGC 团队未对本项目作任何背书。参与即视为你已理解并接受上述风险。`,
     vrfTitle: "🎲 开奖随机数披露",
     vrfHtml: `· 开奖随机数来自<b>未来区块哈希</b>：开奖时先钉住约 15 秒后才出的一个区块（钉住时该区块还不存在、哈希无人能知），出块后取其哈希与期号、合约地址混合成种子，再由种子确定性导出中奖名单。取哈希走 <b>EIP-2935 历史区块合约</b>，揭晓窗口长达约 8191 个区块（约 1 小时），不怕网络拥堵错过。全程纯链上，无外部服务、无预言机费用。<br>
@@ -475,7 +475,7 @@ const I18N = {
       · Contract address: <a id="contractLink" href="#" target="_blank" rel="noopener"><span id="contractAddr">TBA</span></a>`,
     riskTitle: "⚠️ Risk Warning & Disclaimer",
     riskHtml: `· <b>22% of every check-in is deducted at settlement</b>: 70,000 AGC (20%) is burned and 7,000 AGC (2%) is the ops fee. Until settlement the full fee sits in escrow — if the day is voided (e.g. fewer than 3 participants, or a requested draw is never revealed), the full 350,000 AGC is refunded and nothing is deducted.<br>
-      · This is a <b>negative-expectation lottery game</b>: the pool comes only from participants' own check-in fees, minus 22% up front, so most participants will <b>lose their entire check-in fee</b>. Only play with money you can afford to lose, play within your means, and never borrow money to play.<br>
+      · This is a <b>negative-expectation lottery game</b>: the pool comes only from participants' own check-in fees — at settlement, 22% (20% burned + 2% ops fee) is deducted from the escrowed fees and the remaining 78% forms the pool — so most participants will <b>lose their entire check-in fee</b>. Only play with money you can afford to lose, play within your means, and never borrow money to play.<br>
       · <b>Disclaimer</b>: this is an <b>independent community project</b> run by community maintainers. It is <b>not operated by the AGC (Agentic Coin) team and is not affiliated with Binance</b>, and the AGC team has not endorsed this project in any way. By participating, you acknowledge and accept the risks above.`,
     vrfTitle: "🎲 Draw Randomness Disclosure",
     vrfHtml: `· Draw randomness comes from a <b>future block hash</b>: the draw first pins a block that will only be produced ~15 seconds later (at pin time the block does not exist and nobody can know its hash); once produced, its hash is mixed with the day number and the contract address into the seed, and the winner list is derived deterministically from that seed. The hash is read through the <b>EIP-2935 history contract</b>, giving a reveal window of ~8,191 blocks (~1 hour), so a reveal cannot realistically be missed. Fully on-chain — no external service, no oracle fees.<br>
