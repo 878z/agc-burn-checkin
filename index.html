@@ -189,7 +189,7 @@
   <div class="card">
     <div class="row" style="justify-content: space-between;">
       <div>
-        <div id="account" class="muted">未连接钱包（页面版本 1203b）</div>
+        <div id="account" class="muted">未连接钱包（页面版本 1203d）</div>
         <div id="status"></div>
       </div>
       <button id="btnConnect">连接钱包</button>
@@ -355,7 +355,7 @@ const I18N = {
     redrawName: "再来一抽 · 最多 3 人",
     redrawAmt: "免费签到 ×1",
     redrawDesc: "抽中者次日免付 350,000 AGC 再签一次",
-    notConnected: "未连接钱包（页面版本 1203b）",
+    notConnected: "未连接钱包（页面版本 1203d）",
     connectedPrefix: "已连接：",
     btnConnectText: "连接钱包",
     btnConnectedText: "已连接",
@@ -423,7 +423,7 @@ const I18N = {
     vrfHtml: `· 开奖随机数来自<b>未来区块哈希</b>：开奖时先钉住约 15 秒后才出的一个区块（钉住时该区块还不存在、哈希无人能知），出块后取其哈希与期号、合约地址混合成种子，再由种子确定性导出中奖名单。取哈希走 <b>EIP-2935 历史区块合约</b>，揭晓窗口长达约 8191 个区块（约 1 小时），不怕网络拥堵错过。全程纯链上，无外部服务、无预言机费用。<br>
 · 游戏合约<b>无所有者、无提款功能、不可升级</b>，谁都改不了规则、动不了奖池；开奖三步（钉块、揭晓、结算）全部无权限、任何人可触发。钉住的区块<b>永远无法更改——合约里根本没有重钉函数</b>：就算有人算出结果不满意，也没法靠「不揭晓、等过期换新块」来重掷；错过窗口的唯一出路是作废退款。<br>
 · 如实说明：区块哈希的防操纵强度弱于 Chainlink VRF——出块者理论上可弃掉对自己不利的块，但弃块损失的出块奖励远高于本游戏每日奖池（约几 U），为这点奖池作弊不划算。本游戏奖池规模小，采用此方案换取零费用、零外部依赖。<br>
-· 如果某期已被请求开奖、却一直无人揭晓，该期在游戏日 +3 天后可被任何人作废，付费签到者可各自全额取回 350,000 AGC（免费额度签到未付费、无退款），钱不会锁死在合约里。中奖者和他们的 agent 也可以自己调用 revealDraw 揭晓，不必等运营方；运营机器人每天也会照常揭晓。,
+· 如果某期已被请求开奖、却一直无人揭晓，该期在游戏日 +3 天后可被任何人作废，付费签到者可各自全额取回 350,000 AGC（免费额度签到未付费、无退款），钱不会锁死在合约里。中奖者和他们的 agent 也可以自己调用 revealDraw 揭晓，不必等运营方；运营机器人每天也会照常揭晓。`,
     footerText: "AGC Burn Check-In · 社区作品 · 交互前请自行审查合约",
     contractTba: "待公布",
     errNoWallet: "没检测到钱包，请用带钱包的浏览器打开（如币安/MetaMask 内置浏览器）",
@@ -455,7 +455,7 @@ const I18N = {
     redrawName: "One More Draw · up to 3 winners",
     redrawAmt: "1 free check-in",
     redrawDesc: "Winners check in free the next day — no 350,000 AGC needed",
-    notConnected: "Wallet not connected (Page version 1203b)",
+    notConnected: "Wallet not connected (Page version 1203d)",
     connectedPrefix: "Connected: ",
     btnConnectText: "Connect Wallet",
     btnConnectedText: "Connected",
@@ -523,7 +523,7 @@ const I18N = {
     vrfHtml: `· Draw randomness comes from a <b>future block hash</b>: the draw first pins a block that will only be produced ~15 seconds later (at pin time the block does not exist and nobody can know its hash); once produced, its hash is mixed with the day number and the contract address into the seed, and the winner list is derived deterministically from that seed. The hash is read through the <b>EIP-2935 history contract</b>, giving a reveal window of ~8,191 blocks (~1 hour), so a reveal cannot realistically be missed. Fully on-chain — no external service, no oracle fees.<br>
 · The game contract has <b>no owner, no withdrawal function, and is not upgradeable</b> — nobody can change the rules or touch the pool. All three draw steps (pin, reveal, settle) are permissionless. The pinned block <b>can never be changed — the contract has no re-pin function at all</b>: even if someone computes an outcome they dislike, they cannot re-roll by withholding the reveal and waiting for a new block; a missed window leads only to voiding with refunds.<br>
 · Honest note: block-hash randomness is weaker against manipulation than Chainlink VRF — a block producer could in theory withhold a block whose hash favors someone else, but withholding forfeits the block reward, which is worth far more than this game's daily pool (a few USDT). At this pool size the trade-off buys zero fees and zero external dependencies.<br>
-· If a day was requested but never revealed, anyone can void that day once the game day is more than 3 days past (day+3) and every paid participant can take back the full 350,000 AGC (free-credit check-ins paid nothing and get no refund) — funds can never be locked in the contract. Winners and their agents can call revealDraw themselves; the operator bot also reveals every day.,
+· If a day was requested but never revealed, anyone can void that day once the game day is more than 3 days past (day+3) and every paid participant can take back the full 350,000 AGC (free-credit check-ins paid nothing and get no refund) — funds can never be locked in the contract. Winners and their agents can call revealDraw themselves; the operator bot also reveals every day.`,
     footerText: "AGC Burn Check-In · A community project · Always review the contract yourself before interacting",
     contractTba: "TBA",
     errNoWallet: "No wallet detected. Please open this page in a wallet browser (e.g. the Binance or MetaMask in-app browser).",
