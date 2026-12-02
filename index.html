@@ -889,6 +889,7 @@ applyLang(lang, false);
     try { initFluted(); } catch (e) {}
     try { tilts = initTilt(); } catch (e) { tilts = []; }
     try { glass = initGlass(dots); } catch (e) { glass = null; }
+    try { initContinuity(RM); } catch (e) {}
 
     if (RM) { // 减动效：只画一帧静态，不启动画循环、不倾斜
       try { if (dots) dots.draw(0, state); } catch (e) {}
@@ -1214,6 +1215,62 @@ applyLang(lang, false);
       }
     }
     return { draw: draw };
+  }
+
+  // ---------- 5) 连续过渡：状态切换原地变形延展，不闪跳、不消失、不重建 ----------
+  function initContinuity(RM) {
+    if (RM || typeof MutationObserver !== 'function' || !Element.prototype.animate) return;
+    var EASE = 'cubic-bezier(.22,.8,.3,1)';
+    function morph(el) {
+      try {
+        el.animate([
+          { transform: 'scale(0.985)', filter: 'brightness(1.28)' },
+          { transform: 'scale(1.015)', filter: 'brightness(1.08)', offset: 0.55 },
+          { transform: 'scale(1)', filter: 'brightness(1)' }
+        ], { duration: 480, easing: EASE });
+      } catch (e) {}
+    }
+    function riseIn(el) {
+      try {
+        el.animate([
+          { opacity: '0.25', transform: 'translateY(5px)' },
+          { opacity: '1', transform: 'translateY(0)' }
+        ], { duration: 420, easing: EASE });
+      } catch (e) {}
+    }
+    function watchText(el, fn) {
+      if (!el) return;
+      var last = el.textContent, pending = false;
+      new MutationObserver(function () {
+        if (el.textContent === last || pending) return;
+        last = el.textContent; pending = true;
+        requestAnimationFrame(function () { pending = false; fn(el); });
+      }).observe(el, { childList: true, characterData: true, subtree: true });
+    }
+    var btn = document.getElementById('btnCheckIn');
+    if (btn) {
+      watchText(btn, morph); // 未连接→可签到→已签到：文案切换时原地变形
+      var lastDisabled = btn.disabled;
+      new MutationObserver(function () {
+        if (btn.disabled !== lastDisabled) { lastDisabled = btn.disabled; morph(btn); }
+      }).observe(btn, { attributes: true, attributeFilter: ['disabled'] });
+    }
+    watchText(document.getElementById('btnConnect'), morph);
+    watchText(document.getElementById('status'), riseIn);      // 状态提示延续式入场
+    watchText(document.getElementById('checkInHint'), riseIn);
+    var nums = document.querySelectorAll('.stat .num');        // 数据卡数值更新连续过渡
+    for (var i = 0; i < nums.length; i++) {
+      (function (el) {
+        watchText(el, function () {
+          try {
+            el.animate([
+              { transform: 'translateZ(56px) translateY(6px) scale(0.96)', opacity: '0.3' },
+              { transform: 'translateZ(56px) translateY(0) scale(1)', opacity: '1' }
+            ], { duration: 430, easing: EASE });
+          } catch (e) {}
+        });
+      })(nums[i]);
+    }
   }
 })();
 </script>
