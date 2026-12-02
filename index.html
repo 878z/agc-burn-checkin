@@ -11,7 +11,7 @@
   To check in: (1) AGC.approve(game, 350000000000000000000000) exactly 350,000 AGC.
   (2) game.checkIn(). The full fee is held in escrow by the contract; at settlement 20% is burned, 2% pays the ops fee, 78% funds the daily pool. A voided day refunds paid check-ins in full.
   To claim a prize after a draw: game.claim(day). Voided day refund: game.refund(day).
-  WARNING: 22% of every check-in is gone immediately; negative-expectation lottery. Never spend funds the owner cannot afford to lose.
+  WARNING: negative-expectation lottery. Check-in funds are held in escrow by the contract; the 20% burn and 2% ops fee are only taken at settlement, and a voided day refunds paid players in full. Never spend funds the owner cannot afford to lose.
 -->
 <title>AGC 燃烧签到 · AGC Burn Check-In</title>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6/dist/ethers.umd.min.js"></script>
