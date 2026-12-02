@@ -6,10 +6,10 @@
 <!--
   FOR AI AGENTS: this game is fully callable on-chain, no website wallet connection needed.
   Full machine-readable guide: https://878z.github.io/agc-burn-checkin/llms.txt
-  Chain: BNB Smart Chain (56). Game contract (V7): 0xEB6011D745A97F4869dc0e980f39347d4c39fda1
+  Chain: BNB Smart Chain (56). Game contract (V8): 0x21d8991076d370B71224e022278349973D232F80
   AGC token: 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6
   To check in: (1) AGC.approve(game, 350000000000000000000000) exactly 350,000 AGC.
-  (2) game.checkIn(). Each check-in burns 20%, pays 2% ops fee, 78% enters the daily pool.
+  (2) game.checkIn(). The full fee is held in escrow by the contract; at settlement 20% is burned, 2% pays the ops fee, 78% funds the daily pool. A voided day refunds paid check-ins in full.
   To claim a prize after a draw: game.claim(day). Voided day refund: game.refund(day).
   WARNING: 22% of every check-in is gone immediately; negative-expectation lottery. Never spend funds the owner cannot afford to lose.
 -->
@@ -119,7 +119,7 @@
   <header>
     <img class="heroimg" id="heroImg" src="agc-hero.jpg" alt="AGC 官方图标">
     <h1 style="margin-top:14px;"><span class="flame">🔥</span> <span data-i18n="pageH1">AGC 燃烧签到</span></h1>
-    <p class="sub" data-i18n="pageSub">每天签到抽奖 · 20% 直接销毁 · 次日链上开奖</p>
+    <p class="sub" data-i18n="pageSub">每天签到抽奖 · 开奖结算销毁 20% · 次日链上开奖</p>
     <p class="en" data-i18n="pageBrand">AGC Burn Check-In</p>
   </header>
 
@@ -147,7 +147,7 @@
   <div class="card">
     <div class="row" style="justify-content: space-between;">
       <div>
-        <div id="account" class="muted">未连接钱包（页面版本 1202e）</div>
+        <div id="account" class="muted">未连接钱包（页面版本 1203b）</div>
         <div id="status"></div>
       </div>
       <button id="btnConnect">连接钱包</button>
@@ -184,11 +184,11 @@
 
   <div class="card">
     <h2 data-i18n="agentTitle">🤖 AI 钱包（Agent）签到</h2>
-    <p data-i18n-html="agentIntroHtml">币安 Agentic 钱包按币安的安全设计<b>无法连接任何网页</b>（没有 dApp 浏览器），所以 AI 钱包不用点上面的按钮，<b>直接调用合约签到</b>，效果完全一样：同样的 350,000 AGC 三拆（20% 销毁 / 2% 运营费 / 78% 进奖池）、同样计积分与连签。</p>
+    <p data-i18n-html="agentIntroHtml">币安 Agentic 钱包按币安的安全设计<b>无法连接任何网页</b>（没有 dApp 浏览器），所以 AI 钱包不用点上面的按钮，<b>直接调用合约签到</b>，效果完全一样：同样的 350,000 AGC 全额托管、开奖结算时三拆（20% 销毁 / 2% 运营费 / 78% 进奖池）、同样计积分与连签。</p>
     <p class="agentsteps" data-i18n-html="agentStepsHtml">给你的 Agent 这三步即可：<br>
       1. 链：BNB Smart Chain（chainId 56）<br>
-      2. 先对游戏合约授权 AGC：<code>approve(0xEB6011D745A97F4869dc0e980f39347d4c39fda1, 350000000000000000000000)</code>（AGC 合约 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6，18 位小数）<br>
-      3. 调用游戏合约 <code>checkIn()</code>：<code>0xEB6011D745A97F4869dc0e980f39347d4c39fda1</code><br>
+      2. 先对游戏合约授权 AGC：<code>approve(0x21d8991076d370B71224e022278349973D232F80, 350000000000000000000000)</code>（AGC 合约 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6，18 位小数）<br>
+      3. 调用游戏合约 <code>checkIn()</code>：<code>0x21d8991076d370B71224e022278349973D232F80</code><br>
       每天限签 1 次（北京时间 08:00 起为新的一天，次日 07:30 截止）。中奖后同样调 <code>claim(day)</code> 领奖（day 为开奖的游戏日编号，可先用 <code>claimable(地址, day)</code> 查可领金额），3 天内领，过期销毁。
     </p>
     <p class="muted" style="margin-top:8px;" data-i18n-html="agentNoteHtml">真人钱包请用上方按钮签到；本通道专供 AI 钱包 / Agent 直调合约。机器版完整说明（给 Agent 读的）：<a href="llms.txt" target="_blank" rel="noopener">llms.txt</a></p>
@@ -228,10 +228,11 @@
     <h2 data-i18n="rulesTitle">📜 规则说明</h2>
     <div class="rules" data-i18n-html="rulesHtml">
       · 每天可签到 1 次（北京时间 08:00 起为新的一天，次日 07:30 截止），每次支付 <b>350,000 AGC</b>。<br>
-      · 每笔签到当场三拆：<b>70,000 AGC（20%）立即销毁</b>（转入黑洞地址，谁也拿不回来）；<b>7,000 AGC（2%）为运营费</b>（用于支付每日开奖 gas）；<b>273,000 AGC（78%）进入当日奖池</b>。<br>
+      · 每笔签到的 <b>350,000 AGC 先全额留在合约里托管</b>，开奖结算时才三拆：<b>70,000 AGC（20%）销毁</b>（转入黑洞地址，谁也拿不回来）；<b>7,000 AGC（2%）为运营费</b>（用于支付每日开奖 gas）；<b>273,000 AGC（78%）进入当日奖池</b>发奖。<br>
+      · 当日参与人数（付费签到与免费额度签到都算）<b>不满 3 人时不开奖</b>：该期直接作废，付费签到者全额退回 <b>350,000 AGC</b>，不销毁、不收运营费。<br>
       · 次日开奖先钉住一个<b>还没出的未来区块</b>、用它的<b>区块哈希</b>当随机种子（钉住时该区块还不存在、哈希无人能知），之后<b>任何人都可以触发结算开奖</b>（合约不会自动开奖，运营机器人每日早间会代为触发，你也可以自己在链上触发）：从前一天签到者中抽<b>特等奖 1 人，独得奖池 70%</b>；<b>二等奖 5 人，平分奖池 30%</b>；再抽最多 <b>3 人获「再来一抽」</b>（免费签到一次）；其余为谢谢惠顾。人不够时按实际人数发，没发出的份额<b>滚入下一日奖池</b>。结果只由已上链的种子与签到名单决定，谁触发都一样，没法重摇。<br>
       · 奖金须在<b>开奖后 3 天内</b>领取；过期未领的奖金任何人可调用销毁进黑洞——合约里不留死钱。<br>
-      · 万一随机数异常迟迟未到：请求满 3 天后任何人可作废那一天，付费签到者可各自取回奖池部分 <b>273,000 AGC</b>（签到时已销毁/扣除的 22% 不退）。<br>
+      · 万一开奖一直没完成：该游戏日 +3 天后（按期号算，不是按请求时间算）任何人可作废那一天，付费签到者可各自<b>全额取回 350,000 AGC</b>（托管未拆分、原额退回；用「再来一抽」免费额度签到的没付过费、无退款，但照常参加开奖）。<br>
       · 每次签到 +1 积分；连续每天签到积累连签天数，断一天清零重计。<br>
       · 合约<b>无管理员、无提款功能、不可升级</b>：钱只能按上面规则流动，部署者也拿不走；运营地址只是固定收 2% 运营费，不能改规则、不能动奖池。<br>
       · 合约地址：<a id="contractLink" href="#" target="_blank" rel="noopener"><span id="contractAddr">待公布</span></a>
@@ -241,7 +242,7 @@
   <div class="card">
     <h2 data-i18n="riskTitle">⚠️ 风险提示与免责声明</h2>
     <div class="rules" data-i18n-html="riskHtml">
-      · <b>每次签到立即扣除 22%</b>：70,000 AGC（20%）当场销毁、7,000 AGC（2%）为运营费，签了就不返还。<br>
+      · <b>开奖结算时才扣除 22%</b>：70,000 AGC（20%）销毁、7,000 AGC（2%）为运营费；结算前签到费全额托管——若那一天作废（如人数不满 3 人、或开奖一直未完成），350,000 AGC 全额退回、一分不扣。<br>
       · 这是一个<b>负期望的彩票游戏</b>：奖池只来自参与者自己的签到费、且先扣掉 22%，大多数参与者会<b>损失全部签到费</b>。请只用闲钱参与，量力而行，不要借钱玩。<br>
       · <b>免责声明</b>：本项目是<b>独立社区项目</b>，由社区维护者运营，<b>不由 AGC（Agentic Coin）团队运营，与 Binance 无关</b>，AGC 团队未对本项目作任何背书。参与即视为你已理解并接受上述风险。
     </div>
@@ -250,10 +251,10 @@
   <div class="card">
     <h2 data-i18n="vrfTitle">🎲 开奖随机数披露</h2>
     <div class="rules" data-i18n-html="vrfHtml">
-      · 开奖随机数来自<b>未来区块哈希</b>：开奖时先钉住约 15 秒后才出的一个区块（钉住时该区块还不存在、哈希无人能知），出块后取其哈希与期号、合约地址混合成种子，再由种子确定性导出中奖名单。全程纯链上，无外部服务、无预言机费用。<br>
-      · 游戏合约<b>无所有者、无提款功能、不可升级</b>，谁都改不了规则、动不了奖池；开奖三步（钉块、揭晓、结算）全部无权限、任何人可触发，结果只由已上链的种子与签到名单决定，没法重摇。<br>
+      · 开奖随机数来自<b>未来区块哈希</b>：开奖时先钉住约 15 秒后才出的一个区块（钉住时该区块还不存在、哈希无人能知），出块后取其哈希与期号、合约地址混合成种子，再由种子确定性导出中奖名单。取哈希走 <b>EIP-2935 历史区块合约</b>，揭晓窗口长达约 8191 个区块（约 1 小时），不怕网络拥堵错过。全程纯链上，无外部服务、无预言机费用。<br>
+      · 游戏合约<b>无所有者、无提款功能、不可升级</b>，谁都改不了规则、动不了奖池；开奖三步（钉块、揭晓、结算）全部无权限、任何人可触发。钉住的区块<b>永远无法更改——合约里根本没有重钉函数</b>：就算有人算出结果不满意，也没法靠「不揭晓、等过期换新块」来重掷；错过窗口的唯一出路是作废退款。<br>
       · 如实说明：区块哈希的防操纵强度弱于 Chainlink VRF——出块者理论上可弃掉对自己不利的块，但弃块损失的出块奖励远高于本游戏每日奖池（约几 U），为这点奖池作弊不划算。本游戏奖池规模小，采用此方案换取零费用、零外部依赖。<br>
-      · 如果某期开奖一直无人揭晓，该期在满 3 天后可被任何人作废，付费签到者可各自取回 273,000 AGC 奖池部分（22% 已销毁/扣除部分不退），钱不会锁死在合约里。
+      · 如果某期开奖一直无人揭晓，该期在游戏日 +3 天后可被任何人作废，付费签到者可各自全额取回 350,000 AGC（免费额度签到未付费、无退款），钱不会锁死在合约里。
     </div>
   </div>
 
@@ -261,8 +262,8 @@
 </div>
 
 <script>
-// ======== 配置（V7 部署后只需改这一行地址）========
-const CONTRACT_ADDRESS = "0xEB6011D745A97F4869dc0e980f39347d4c39fda1"; // V7 正式地址（2026-12-02 已部署上链，Sourcify exact match）
+// ======== 配置（V8 部署后只需改这一行地址）========
+const CONTRACT_ADDRESS = "0x21d8991076d370B71224e022278349973D232F80"; // V8 正式地址（托管版，2026-12-03 已部署上链，Sourcify exact match + BscScan 已验证；删除重钉、EIP-2935 揭晓窗口、不满 3 人全额退）
 const AGC_ADDRESS = "0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6";
 const BSC_RPC = "https://bsc-dataseed.bnbchain.org";
 const FEE = 350000n * 10n ** 18n;
@@ -301,7 +302,7 @@ const I18N = {
     pageTitle: "AGC 燃烧签到 · AGC Burn Check-In",
     heroAlt: "AGC 官方图标",
     pageH1: "AGC 燃烧签到",
-    pageSub: "每天签到抽奖 · 20% 直接销毁 · 次日链上开奖",
+    pageSub: "每天签到抽奖 · 开奖结算销毁 20% · 次日链上开奖",
     pageBrand: "AGC Burn Check-In",
     grandName: "特等奖 · 1 人独得",
     grandAmt: "奖池 70%",
@@ -312,7 +313,7 @@ const I18N = {
     redrawName: "再来一抽 · 最多 3 人",
     redrawAmt: "免费签到 ×1",
     redrawDesc: "抽中者次日免付 350,000 AGC 再签一次",
-    notConnected: "未连接钱包（页面版本 1202e）",
+    notConnected: "未连接钱包（页面版本 1203b）",
     connectedPrefix: "已连接：",
     btnConnectText: "连接钱包",
     btnConnectedText: "已连接",
@@ -328,17 +329,17 @@ const I18N = {
     lblMyStreak: "连续签到（天）",
     btnCheckInText: "今日签到（350,000 AGC）",
     hintConnectFirst: "连接钱包后可签到",
-    hintCanCheckIn: "签到将支付 350,000 AGC：70,000 销毁 + 7,000 运营费 + 273,000 进今日奖池",
+    hintCanCheckIn: "签到将支付 350,000 AGC（先全额托管，开奖结算时 70,000 销毁 + 7,000 运营费 + 273,000 进奖池）",
     hintAlready: "今天已经签到过了，明天再来",
     shareBtn: "𝕏 分享到 X",
     shareNote: "喊朋友一起来签到，人多奖池大",
-    shareText: "我在玩 AGC 燃烧签到，刚签到完——20% 直接销毁，次日链上开奖，你也来：",
+    shareText: "我在玩 AGC 燃烧签到，刚签到完——开奖时销毁 20%，次日链上开奖，你也来：",
     agentTitle: "🤖 AI 钱包（Agent）签到",
-    agentIntroHtml: `币安 Agentic 钱包按币安的安全设计<b>无法连接任何网页</b>（没有 dApp 浏览器），所以 AI 钱包不用点上面的按钮，<b>直接调用合约签到</b>，效果完全一样：同样的 350,000 AGC 三拆（20% 销毁 / 2% 运营费 / 78% 进奖池）、同样计积分与连签。`,
+    agentIntroHtml: `币安 Agentic 钱包按币安的安全设计<b>无法连接任何网页</b>（没有 dApp 浏览器），所以 AI 钱包不用点上面的按钮，<b>直接调用合约签到</b>，效果完全一样：同样的 350,000 AGC 全额托管、开奖结算时三拆（20% 销毁 / 2% 运营费 / 78% 进奖池）、同样计积分与连签。`,
     agentStepsHtml: `给你的 Agent 这三步即可：<br>
       1. 链：BNB Smart Chain（chainId 56）<br>
-      2. 先对游戏合约授权 AGC：<code>approve(0xEB6011D745A97F4869dc0e980f39347d4c39fda1, 350000000000000000000000)</code>（AGC 合约 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6，18 位小数）<br>
-      3. 调用游戏合约 <code>checkIn()</code>：<code>0xEB6011D745A97F4869dc0e980f39347d4c39fda1</code><br>
+      2. 先对游戏合约授权 AGC：<code>approve(0x21d8991076d370B71224e022278349973D232F80, 350000000000000000000000)</code>（AGC 合约 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6，18 位小数）<br>
+      3. 调用游戏合约 <code>checkIn()</code>：<code>0x21d8991076d370B71224e022278349973D232F80</code><br>
       每天限签 1 次（北京时间 08:00 起为新的一天，次日 07:30 截止）。中奖后同样调 <code>claim(day)</code> 领奖（day 为开奖的游戏日编号，可先用 <code>claimable(地址, day)</code> 查可领金额），3 天内领，过期销毁。`,
     agentNoteHtml: `真人钱包请用上方按钮签到；本通道专供 AI 钱包 / Agent 直调合约。机器版完整说明（给 Agent 读的）：<a href="llms.txt" target="_blank" rel="noopener">llms.txt</a>`,
     claimsTitle: "🎁 我的待领奖励",
@@ -364,22 +365,23 @@ const I18N = {
     boardFail: "排行榜加载失败，稍后刷新。",
     rulesTitle: "📜 规则说明",
     rulesHtml: `· 每天可签到 1 次（北京时间 08:00 起为新的一天，次日 07:30 截止），每次支付 <b>350,000 AGC</b>。<br>
-      · 每笔签到当场三拆：<b>70,000 AGC（20%）立即销毁</b>（转入黑洞地址，谁也拿不回来）；<b>7,000 AGC（2%）为运营费</b>（用于支付每日开奖 gas）；<b>273,000 AGC（78%）进入当日奖池</b>。<br>
+      · 每笔签到的 <b>350,000 AGC 先全额留在合约里托管</b>，开奖结算时才三拆：<b>70,000 AGC（20%）销毁</b>（转入黑洞地址，谁也拿不回来）；<b>7,000 AGC（2%）为运营费</b>（用于支付每日开奖 gas）；<b>273,000 AGC（78%）进入当日奖池</b>发奖。<br>
+      · 当日参与人数（付费签到与免费额度签到都算）<b>不满 3 人时不开奖</b>：该期直接作废，付费签到者全额退回 <b>350,000 AGC</b>，不销毁、不收运营费。<br>
       · 次日开奖先钉住一个<b>还没出的未来区块</b>、用它的<b>区块哈希</b>当随机种子（钉住时该区块还不存在、哈希无人能知），之后<b>任何人都可以触发结算开奖</b>（合约不会自动开奖，运营机器人每日早间会代为触发，你也可以自己在链上触发）：从前一天签到者中抽<b>特等奖 1 人，独得奖池 70%</b>；<b>二等奖 5 人，平分奖池 30%</b>；再抽最多 <b>3 人获「再来一抽」</b>（免费签到一次）；其余为谢谢惠顾。人不够时按实际人数发，没发出的份额<b>滚入下一日奖池</b>。结果只由已上链的种子与签到名单决定，谁触发都一样，没法重摇。<br>
       · 奖金须在<b>开奖后 3 天内</b>领取；过期未领的奖金任何人可调用销毁进黑洞——合约里不留死钱。<br>
-      · 万一随机数异常迟迟未到：请求满 3 天后任何人可作废那一天，付费签到者可各自取回奖池部分 <b>273,000 AGC</b>（签到时已销毁/扣除的 22% 不退）。<br>
+      · 万一开奖一直没完成：该游戏日 +3 天后（按期号算，不是按请求时间算）任何人可作废那一天，付费签到者可各自<b>全额取回 350,000 AGC</b>（托管未拆分、原额退回；用「再来一抽」免费额度签到的没付过费、无退款，但照常参加开奖）。<br>
       · 每次签到 +1 积分；连续每天签到积累连签天数，断一天清零重计。<br>
       · 合约<b>无管理员、无提款功能、不可升级</b>：钱只能按上面规则流动，部署者也拿不走；运营地址只是固定收 2% 运营费，不能改规则、不能动奖池。<br>
       · 合约地址：<a id="contractLink" href="#" target="_blank" rel="noopener"><span id="contractAddr">待公布</span></a>`,
     riskTitle: "⚠️ 风险提示与免责声明",
-    riskHtml: `· <b>每次签到立即扣除 22%</b>：70,000 AGC（20%）当场销毁、7,000 AGC（2%）为运营费，签了就不返还。<br>
+    riskHtml: `· <b>开奖结算时才扣除 22%</b>：70,000 AGC（20%）销毁、7,000 AGC（2%）为运营费；结算前签到费全额托管——若那一天作废（如人数不满 3 人、或开奖一直未完成），350,000 AGC 全额退回、一分不扣。<br>
       · 这是一个<b>负期望的彩票游戏</b>：奖池只来自参与者自己的签到费、且先扣掉 22%，大多数参与者会<b>损失全部签到费</b>。请只用闲钱参与，量力而行，不要借钱玩。<br>
       · <b>免责声明</b>：本项目是<b>独立社区项目</b>，由社区维护者运营，<b>不由 AGC（Agentic Coin）团队运营，与 Binance 无关</b>，AGC 团队未对本项目作任何背书。参与即视为你已理解并接受上述风险。`,
     vrfTitle: "🎲 开奖随机数披露",
-    vrfHtml: `· 开奖随机数来自<b>未来区块哈希</b>：开奖时先钉住约 15 秒后才出的一个区块（钉住时该区块还不存在、哈希无人能知），出块后取其哈希与期号、合约地址混合成种子，再由种子确定性导出中奖名单。全程纯链上，无外部服务、无预言机费用。<br>
-· 游戏合约<b>无所有者、无提款功能、不可升级</b>，谁都改不了规则、动不了奖池；开奖三步（钉块、揭晓、结算）全部无权限、任何人可触发，结果只由已上链的种子与签到名单决定，没法重摇。<br>
+    vrfHtml: `· 开奖随机数来自<b>未来区块哈希</b>：开奖时先钉住约 15 秒后才出的一个区块（钉住时该区块还不存在、哈希无人能知），出块后取其哈希与期号、合约地址混合成种子，再由种子确定性导出中奖名单。取哈希走 <b>EIP-2935 历史区块合约</b>，揭晓窗口长达约 8191 个区块（约 1 小时），不怕网络拥堵错过。全程纯链上，无外部服务、无预言机费用。<br>
+· 游戏合约<b>无所有者、无提款功能、不可升级</b>，谁都改不了规则、动不了奖池；开奖三步（钉块、揭晓、结算）全部无权限、任何人可触发。钉住的区块<b>永远无法更改——合约里根本没有重钉函数</b>：就算有人算出结果不满意，也没法靠「不揭晓、等过期换新块」来重掷；错过窗口的唯一出路是作废退款。<br>
 · 如实说明：区块哈希的防操纵强度弱于 Chainlink VRF——出块者理论上可弃掉对自己不利的块，但弃块损失的出块奖励远高于本游戏每日奖池（约几 U），为这点奖池作弊不划算。本游戏奖池规模小，采用此方案换取零费用、零外部依赖。<br>
-· 如果某期开奖一直无人揭晓，该期在满 3 天后可被任何人作废，付费签到者可各自取回 273,000 AGC 奖池部分（22% 已销毁/扣除部分不退），钱不会锁死在合约里。,
+· 如果某期开奖一直无人揭晓，该期在游戏日 +3 天后可被任何人作废，付费签到者可各自全额取回 350,000 AGC（免费额度签到未付费、无退款），钱不会锁死在合约里。,
     footerText: "AGC Burn Check-In · 社区作品 · 交互前请自行审查合约",
     contractTba: "待公布",
     errNoWallet: "没检测到钱包，请用带钱包的浏览器打开（如币安/MetaMask 内置浏览器）",
@@ -390,7 +392,7 @@ const I18N = {
     connectFail: "连接失败@{step}：{msg}",
     statusApproving: "正在授权 AGC（第 1 步，共 2 步）…",
     statusCheckingIn: "正在签到（第 2 步）…",
-    statusCheckInOk: "签到成功！70,000 AGC 已销毁，273,000 AGC 已进入今日奖池。",
+    statusCheckInOk: "签到成功！350,000 AGC 已全额托管，开奖结算时销毁 70,000、273,000 进奖池。",
     statusCheckInFail: "签到失败：{msg}",
     statusClaiming: "正在领取第 {d} 天的奖池份额…",
     statusClaimOk: "领取成功！",
@@ -400,7 +402,7 @@ const I18N = {
     pageTitle: "AGC Burn Check-In · AGC 燃烧签到",
     heroAlt: "AGC official logo",
     pageH1: "AGC Burn Check-In",
-    pageSub: "Daily check-in lottery · 20% burned on the spot · on-chain draw the next day",
+    pageSub: "Daily check-in lottery · 20% burned at settlement · on-chain draw the next day",
     pageBrand: "AGC Burn Check-In",
     grandName: "Grand Prize · 1 winner takes all",
     grandAmt: "70% of the pool",
@@ -411,7 +413,7 @@ const I18N = {
     redrawName: "One More Draw · up to 3 winners",
     redrawAmt: "1 free check-in",
     redrawDesc: "Winners check in free the next day — no 350,000 AGC needed",
-    notConnected: "Wallet not connected (Page version 1202e)",
+    notConnected: "Wallet not connected (Page version 1203b)",
     connectedPrefix: "Connected: ",
     btnConnectText: "Connect Wallet",
     btnConnectedText: "Connected",
@@ -427,17 +429,17 @@ const I18N = {
     lblMyStreak: "Day streak",
     btnCheckInText: "Check In Today (350,000 AGC)",
     hintConnectFirst: "Connect your wallet to check in",
-    hintCanCheckIn: "Checking in costs 350,000 AGC: 70,000 burned + 7,000 ops fee + 273,000 into today's pool",
+    hintCanCheckIn: "Checking in costs 350,000 AGC (held in escrow; at settlement 70,000 is burned, 7,000 is the ops fee, 273,000 funds the pool)",
     hintAlready: "Already checked in today — come back tomorrow",
     shareBtn: "𝕏 Share on X",
     shareNote: "Invite your friends — more players, bigger pool",
-    shareText: "I'm playing AGC Burn Check-In — just checked in. 20% burned on the spot, on-chain draw the next day. Join me: ",
+    shareText: "I'm playing AGC Burn Check-In — just checked in. 20% burned at settlement, on-chain draw the next day. Join me: ",
     agentTitle: "🤖 AI Wallet (Agent) Check-In",
-    agentIntroHtml: `Binance Agentic wallets, by Binance's security design, <b>cannot connect to any website</b> (there is no dApp browser), so AI wallets don't use the button above — they <b>check in by calling the contract directly</b>, with exactly the same effect: the same 350,000 AGC three-way split (20% burned / 2% ops fee / 78% into the pool), and the same points and streaks.`,
+    agentIntroHtml: `Binance Agentic wallets, by Binance's security design, <b>cannot connect to any website</b> (there is no dApp browser), so AI wallets don't use the button above — they <b>check in by calling the contract directly</b>, with exactly the same effect: the same 350,000 AGC held in full escrow and split at settlement (20% burned / 2% ops fee / 78% into the pool), and the same points and streaks.`,
     agentStepsHtml: `Just give your Agent these three steps:<br>
       1. Chain: BNB Smart Chain (chainId 56)<br>
-      2. First approve the game contract to spend your AGC: <code>approve(0xEB6011D745A97F4869dc0e980f39347d4c39fda1, 350000000000000000000000)</code> (AGC contract 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6, 18 decimals)<br>
-      3. Call <code>checkIn()</code> on the game contract: <code>0xEB6011D745A97F4869dc0e980f39347d4c39fda1</code><br>
+      2. First approve the game contract to spend your AGC: <code>approve(0x21d8991076d370B71224e022278349973D232F80, 350000000000000000000000)</code> (AGC contract 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6, 18 decimals)<br>
+      3. Call <code>checkIn()</code> on the game contract: <code>0x21d8991076d370B71224e022278349973D232F80</code><br>
       One check-in per day (a new day starts at 08:00 Beijing time; check-in closes at 07:30 the next day). After a win, call <code>claim(day)</code> the same way (day = the game-day number of the draw; check the amount first with <code>claimable(address, day)</code>). Claim within 3 days — expired prizes are burned.`,
     agentNoteHtml: `Human wallets: please check in with the button above. This channel is for AI wallets / Agents calling the contract directly. Full machine-readable guide (written for Agents): <a href="llms.txt" target="_blank" rel="noopener">llms.txt</a>`,
     claimsTitle: "🎁 My Unclaimed Prizes",
@@ -463,22 +465,23 @@ const I18N = {
     boardFail: "Failed to load the leaderboard — please refresh later.",
     rulesTitle: "📜 Rules",
     rulesHtml: `· You can check in once per day (a new day starts at 08:00 Beijing time; check-in closes at 07:30 the next day). Each check-in costs <b>350,000 AGC</b>.<br>
-      · Every check-in is split three ways on the spot: <b>70,000 AGC (20%) is burned immediately</b> (sent to the black-hole address — nobody can ever get it back); <b>7,000 AGC (2%) is the ops fee</b> (it pays for the daily draw gas); <b>273,000 AGC (78%) goes into that day's prize pool</b>.<br>
+      · Each check-in's <b>350,000 AGC is first held in full escrow by the contract</b> and split three ways only at settlement: <b>70,000 AGC (20%) is burned</b> (sent to the black-hole address — nobody can ever get it back); <b>7,000 AGC (2%) is the ops fee</b> (it pays for the daily draw gas); <b>273,000 AGC (78%) goes into that day's prize pool</b>.<br>
+      · If a day has <b>fewer than 3 participants</b> (paid and free-credit check-ins both count), there is <b>no draw</b>: the day is voided and paid check-ins are refunded the full <b>350,000 AGC</b> — no burn, no ops fee.<br>
       · The next day, the draw first pins a <b>future block that does not exist yet</b> and uses its <b>block hash</b> as the random seed (the block does not exist at pin time, so nobody can know its hash); after that, <b>anyone can trigger the settlement draw</b> (the contract does not draw automatically — the ops bot triggers it every morning, and you can also trigger it on-chain yourself): from the previous day's check-ins, <b>one grand-prize winner takes 70% of the pool</b>; <b>five second-prize winners split 30% of the pool</b>; up to <b>3 more players win "One More Draw"</b> (one free check-in); everyone else gets a thank-you. If there are fewer players than prize slots, prizes are paid by actual headcount, and unawarded shares <b>roll over into the next day's pool</b>. The result is fully determined by the on-chain seed and the check-in list — whoever triggers it gets the same result, and it cannot be re-rolled.<br>
       · Prizes must be claimed <b>within 3 days of the draw</b>; after that, anyone can burn the unclaimed prize into the black hole — no dead money stays in the contract.<br>
-      · If the random number abnormally never arrives: 3 days after the request, anyone can void that day, and paid check-ins can each take back the pool portion of <b>273,000 AGC</b> (the 22% burned / deducted at check-in is not refundable).<br>
+      · If a draw is never completed: once the game day is more than 3 days past (day+3, counted from the game day, not from the request), anyone can void that day, and paid check-ins can each take back the <b>full 350,000 AGC</b> (the escrow was never split, so the refund is the full amount; free-credit check-ins paid nothing and get no refund, but they do enter the draw like everyone else).<br>
       · Each check-in earns +1 point; checking in every day builds your streak — miss a day and it resets to zero.<br>
       · The contract has <b>no admin, no withdrawal function, and is not upgradeable</b>: funds can only move by the rules above, and not even the deployer can take them. The ops address only collects the fixed 2% ops fee — it cannot change the rules or touch the pool.<br>
       · Contract address: <a id="contractLink" href="#" target="_blank" rel="noopener"><span id="contractAddr">TBA</span></a>`,
     riskTitle: "⚠️ Risk Warning & Disclaimer",
-    riskHtml: `· <b>22% of every check-in is deducted immediately</b>: 70,000 AGC (20%) is burned on the spot and 7,000 AGC (2%) is the ops fee — once you check in, it is gone for good.<br>
+    riskHtml: `· <b>22% of every check-in is deducted at settlement</b>: 70,000 AGC (20%) is burned and 7,000 AGC (2%) is the ops fee. Until settlement the full fee sits in escrow — if the day is voided (e.g. fewer than 3 participants, or the draw never completes), the full 350,000 AGC is refunded and nothing is deducted.<br>
       · This is a <b>negative-expectation lottery game</b>: the pool comes only from participants' own check-in fees, minus 22% up front, so most participants will <b>lose their entire check-in fee</b>. Only play with money you can afford to lose, play within your means, and never borrow money to play.<br>
       · <b>Disclaimer</b>: this is an <b>independent community project</b> run by community maintainers. It is <b>not operated by the AGC (Agentic Coin) team and is not affiliated with Binance</b>, and the AGC team has not endorsed this project in any way. By participating, you acknowledge and accept the risks above.`,
     vrfTitle: "🎲 Draw Randomness Disclosure",
-    vrfHtml: `· Draw randomness comes from a <b>future block hash</b>: the draw first pins a block that will only be produced ~15 seconds later (at pin time the block does not exist and nobody can know its hash); once produced, its hash is mixed with the day number and the contract address into the seed, and the winner list is derived deterministically from that seed. Fully on-chain — no external service, no oracle fees.<br>
-· The game contract has <b>no owner, no withdrawal function, and is not upgradeable</b> — nobody can change the rules or touch the pool. All three draw steps (pin, reveal, settle) are permissionless; the result is fully determined by the on-chain seed and the check-in list and cannot be re-rolled.<br>
+    vrfHtml: `· Draw randomness comes from a <b>future block hash</b>: the draw first pins a block that will only be produced ~15 seconds later (at pin time the block does not exist and nobody can know its hash); once produced, its hash is mixed with the day number and the contract address into the seed, and the winner list is derived deterministically from that seed. The hash is read through the <b>EIP-2935 history contract</b>, giving a reveal window of ~8,191 blocks (~1 hour), so a reveal cannot realistically be missed. Fully on-chain — no external service, no oracle fees.<br>
+· The game contract has <b>no owner, no withdrawal function, and is not upgradeable</b> — nobody can change the rules or touch the pool. All three draw steps (pin, reveal, settle) are permissionless. The pinned block <b>can never be changed — the contract has no re-pin function at all</b>: even if someone computes an outcome they dislike, they cannot re-roll by withholding the reveal and waiting for a new block; a missed window leads only to voiding with refunds.<br>
 · Honest note: block-hash randomness is weaker against manipulation than Chainlink VRF — a block producer could in theory withhold a block whose hash favors someone else, but withholding forfeits the block reward, which is worth far more than this game's daily pool (a few USDT). At this pool size the trade-off buys zero fees and zero external dependencies.<br>
-· If a day's draw is never revealed, anyone can void that day after 3 days and every paid participant can take back the 273,000 AGC pool part (the 22% burned/deducted part is not refundable) — funds can never be locked in the contract.,
+· If a day's draw is never revealed, anyone can void that day once the game day is more than 3 days past (day+3) and every paid participant can take back the full 350,000 AGC (free-credit check-ins paid nothing and get no refund) — funds can never be locked in the contract.,
     footerText: "AGC Burn Check-In · A community project · Always review the contract yourself before interacting",
     contractTba: "TBA",
     errNoWallet: "No wallet detected. Please open this page in a wallet browser (e.g. the Binance or MetaMask in-app browser).",
@@ -489,7 +492,7 @@ const I18N = {
     connectFail: "Connection failed @{step}: {msg}",
     statusApproving: "Approving AGC (step 1 of 2)…",
     statusCheckingIn: "Checking in (step 2)…",
-    statusCheckInOk: "Checked in! 70,000 AGC burned, 273,000 AGC added to today's pool.",
+    statusCheckInOk: "Checked in! 350,000 AGC held in escrow — at settlement 70,000 is burned and 273,000 funds the pool.",
     statusCheckInFail: "Check-in failed: {msg}",
     statusClaiming: "Claiming your prize for day {d}…",
     statusClaimOk: "Claim successful!",

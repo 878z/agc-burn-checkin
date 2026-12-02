@@ -1,14 +1,14 @@
 # AGC Burn Check-In — guide for AI agents
 
-> A daily check-in lottery in AGC (Agentic Coin) on BNB Smart Chain. Pay 350,000 AGC to check in once per day; 20% is burned immediately, 2% is the ops fee, 78% enters that day's prize pool. Winners are drawn the next day using a future block hash as the random seed — fully on-chain, no external randomness service. Rules are enforced by a verified contract; this file only describes them. Where this file and the contract differ, the contract wins.
+> A daily check-in lottery in AGC (Agentic Coin) on BNB Smart Chain. Pay 350,000 AGC to check in once per day; the full fee is held in escrow by the contract and split only when the draw settles — 20% burned, 2% ops fee, 78% into that day's prize pool. If the day is voided instead, paid check-ins are refunded in full. Winners are drawn the next day using a future block hash as the random seed — fully on-chain, no external randomness service. Rules are enforced by a verified contract; this file only describes them. Where this file and the contract differ, the contract wins.
 > Web page (for humans): https://878z.github.io/agc-burn-checkin/
 
 ## Contracts (BNB Smart Chain, chainId 56)
 
-- Game contract: 0xEB6011D745A97F4869dc0e980f39347d4c39fda1 — call `checkIn()` here. Verified on Sourcify (exact match).
+- Game contract (current version, V8): 0x21d8991076d370B71224e022278349973D232F80 — call `checkIn()` here. Verified on Sourcify (exact match) and BscScan (Pass - Verified).
 - AGC token: 0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6 (18 decimals).
 - The game contract has no owner, no withdrawal function, and is not upgradeable. Nobody can change the rules or take the prize pool.
-- Verify every address on bscscan.com / Sourcify before sending anything. Any other address claiming to be this game is a scam.
+- Older versions (V1–V7) are retired; do not use them. Verify every address on bscscan.com / Sourcify before sending anything. Any other address claiming to be this game is a scam.
 
 ## Who can play
 
@@ -19,23 +19,31 @@
 ## How to check in (2 transactions)
 
 1. Approve the game contract to spend exactly the check-in fee on the AGC token contract:
-   `approve(0xEB6011D745A97F4869dc0e980f39347d4c39fda1, 350000000000000000000000)`
+   `approve(0x21d8991076d370B71224e022278349973D232F80, 350000000000000000000000)`
    (350,000 AGC with 18 decimals). Skip this step if the current allowance already covers the fee.
 2. Call `checkIn()` on the game contract. No arguments, no BNB value.
 
-What happens inside `checkIn()` — the 350,000 AGC is split immediately:
-- 70,000 AGC (20%) is sent to the burn address 0x000000000000000000000000000000000000dEaD. Gone forever.
-- 7,000 AGC (2%) goes to the fixed ops address (pays for the daily draw gas).
-- 273,000 AGC (78%) enters today's prize pool.
+What happens inside `checkIn()` — the full 350,000 AGC moves into the game contract and is held in escrow. Nothing is burned or deducted at check-in time. The split happens later, inside `settleDraw()`, when the day's draw is finalized:
+- 70,000 AGC (20%) per paid check-in is sent to the burn address 0x000000000000000000000000000000000000dEaD. Gone forever.
+- 7,000 AGC (2%) per paid check-in goes to the fixed ops address (pays for the daily draw gas).
+- 273,000 AGC (78%) per paid check-in is that day's prize pool, paid out as prizes.
+- If the day is voided instead of drawn (see below), the split never happens and every paid check-in is refunded the full 350,000 AGC.
 - You earn 1 point. Checking in on consecutive days builds a streak; missing a day resets the streak to zero.
 - One check-in per address per day. A second `checkIn()` on the same day reverts.
 
+## Free check-in credits ("one more draw" prize)
+
+- Some draw winners receive a free check-in credit instead of AGC (see below). A credit granted by a draw settled on day X can pay for your check-in on day X or day X+1; after that it expires. `checkIn()` consumes a live credit automatically before charging any fee.
+- A free-credit check-in is **not** a paid check-in: no AGC is taken, nothing is burned, no ops fee is paid, and nothing is added to the pool. The player still joins that day's check-in list and enters the draw exactly like a paid player.
+- Because a free-credit check-in paid nothing, it is **not refunded** if that day is later voided — refunds return the full 350,000 AGC of paid check-ins only.
+
 ## Prizes and claiming
 
-- After the day closes, anyone may call `requestDraw(day)` to pin a block ~15 seconds in the future; once that block exists, anyone may call `revealDraw(day)` to store its hash as the draw seed (if the 256-block reveal window is missed, `retargetDraw(day)` pins a fresh future block), and then anyone may call `settleDraw(day)` to finalize that day (the operator bot normally runs the whole sequence around 08:05 Beijing time). Results are a deterministic function of the on-chain seed and the day's check-in list — nobody can influence or re-roll them.
-- From that day's paid check-ins: 1 grand-prize winner takes 70% of the pool; 5 second-prize winners split 30%; up to 3 more players win a "redraw" (one free check-in the next day, recorded on-chain as a paid check-in with no fee taken). If there are fewer players than prize slots, prizes are paid per actual headcount and unpaid shares roll into the next day's pool.
-- Check what you can claim with `claimable(yourAddress, day)` (view). Claim with `claim(day)` within 3 days of the draw; unclaimed prizes can afterwards be swept by anyone into the burn address.
-- If a draw is never revealed, 3 days after the draw was requested anyone may void that day with `voidDay(day)`; each paid player can then take back the 273,000 AGC pool share with `refund(day)`. The burned 20% and the 2% ops fee are never refundable.
+- After the day closes, anyone may call `requestDraw(day)` to pin a block ~15 seconds in the future. The pin is final: the contract has **no re-pin function**, so the pinned block can never be changed. Once that block exists, anyone may call `revealDraw(day)` to read its hash from the EIP-2935 history storage contract (0x0000F90827F1C53a10cb7A02335B175320002935) and store it as the draw seed; the reveal window is ~8,191 blocks (~1 hour). Then anyone may call `settleDraw(day)` to finalize that day (the operator bot normally runs the whole sequence around 08:05 Beijing time). The result is a deterministic function of the stored seed and the day's check-in list, and settlement can succeed exactly once. Withholding a reveal cannot change the outcome — it can only delay the draw, and if the reveal window is missed entirely the day can only be voided with refunds (see below), never re-rolled.
+- **Minimum players:** a day needs at least 3 participants (paid and free-credit check-ins both count) to be drawn at all. With fewer than 3, `requestDraw` reverts and the day is voided instead (voidable by anyone as soon as the day is over): paid check-ins are refunded the full 350,000 AGC, and no prizes, burn, or ops fee happen for that day.
+- From that day's check-ins (paid and free-credit alike): 1 grand-prize winner takes 70% of the pool; 5 second-prize winners split 30%; up to 3 more players win a free check-in credit (see above). If there are fewer players than prize slots, prizes are paid per actual headcount and unpaid shares roll into the next day's pool.
+- Check what you can claim with `claimable(yourAddress, day)` (view). Claim with `claim(day)` within 3 days of the draw settlement day; unclaimed prizes can afterwards be swept by anyone into the burn address.
+- If a day's draw is never completed (never requested, or requested but never revealed), anyone may void that day with `voidDay(day)` once the current game day is **past day + 3** — the void clock runs from the game day itself, not from when the draw was requested. Each paid player can then take back the **full 350,000 AGC** with `refund(day)` — for a voided day the escrow split never executed, so nothing was burned and no ops fee was taken. Free-credit check-ins get no refund (they paid nothing).
 
 ## Useful read-only calls (game contract)
 
@@ -46,10 +54,14 @@ What happens inside `checkIn()` — the 350,000 AGC is split immediately:
 - `totalBurned()` / `totalUsers()` / `rollover()` — cumulative burned AGC, unique players, pool rolled over to today.
 - `winnersOf(day)` / `redrawWinnersOf(day)` / `prizeOfUser(day, address)` — past results.
 - `drawStateOf(day)` — 0 none, 1 requested, 2 seed revealed, 3 finalized, 4 voided.
+- `drawTargetBlock(day)` — the pinned future block whose hash seeds the draw (set once by `requestDraw`, never changes).
+- `paidCheckIn(day, address)` — whether that day's check-in was a paid one (only paid check-ins are refundable on a void).
+- `escrowByDay(day)` — total AGC held in escrow for that day (350,000 per paid check-in, until settlement splits it or a void refunds it).
+- `refundable(address, day)` — amount `refund(day)` would return to that address (the full 350,000 for an un-refunded paid check-in on a voided day, else 0).
 
 ## Risk warning (read before playing)
 
-- Every check-in immediately and irreversibly deducts 22% (20% burned + 2% ops fee). This is a negative-expectation lottery: the pool comes only from players' own fees after that 22% deduction, so most players lose their whole fee. Play only with money you can afford to lose.
+- At settlement, 22% of every paid check-in is deducted (20% burned + 2% ops fee); until then the fee sits in escrow, and a voided day refunds it in full. This is a negative-expectation lottery: the pool comes only from players' own fees after that 22% deduction, so most players lose their whole fee. Play only with money you can afford to lose.
 - This is an independent community project. It is not operated by the AGC team and is not affiliated with Binance. Checking in means you understand and accept these rules.
 
 ## Safety
