@@ -239,7 +239,7 @@
   <div class="card">
     <div class="row" style="justify-content: space-between;">
       <div>
-        <div id="account" class="muted">未连接钱包（页面版本 1203e）</div>
+        <div id="account" class="muted">未连接钱包（页面版本 1203f）</div>
         <div id="status"></div>
       </div>
       <button id="btnConnect">连接钱包</button>
@@ -379,6 +379,8 @@ const APP_ABI = [
   "function checkedIn(uint256,address) view returns (bool)",
   "function claimed(uint256,address) view returns (bool)",
   "function claimable(address,uint256) view returns (uint256)",
+  "function refund(uint256 day)",
+  "function refundable(address,uint256) view returns (uint256)",
   "function getUsers(uint256,uint256) view returns (address[])",
   "function rollover() view returns (uint256)",
   "function lastDayOf(address) view returns (uint256)",
@@ -405,7 +407,7 @@ const I18N = {
     redrawName: "再来一抽 · 最多 3 人",
     redrawAmt: "免费签到 ×1",
     redrawDesc: "抽中者次日免付 350,000 AGC 再签一次",
-    notConnected: "未连接钱包（页面版本 1203e）",
+    notConnected: "未连接钱包（页面版本 1203f）",
     connectedPrefix: "已连接：",
     btnConnectText: "连接钱包",
     btnConnectedText: "已连接",
@@ -441,6 +443,9 @@ const I18N = {
     claimsBtn: "领取",
     claimsTotal: "合计待领约 {amt} AGC（逐日领取）",
     claimsFail: "待领奖励加载失败，稍后刷新。",
+    claimsDayRefund: "第 {d} 天退款（该日已作废，全额退）",
+    claimsRefundBtn: "领取退款",
+    claimsRefundTotal: "合计待退约 {amt} AGC（逐日领取）",
     winnersTitle: "🎉 最新开奖结果",
     winnersHead: "第 {d} 天（{date}，北京时间 08:00 起）开奖结果",
     tierGrand: "🥇 特等奖",
@@ -505,7 +510,10 @@ const I18N = {
     statusCheckInFail: "签到失败：{msg}",
     statusClaiming: "正在领取第 {d} 天的奖池份额…",
     statusClaimOk: "领取成功！",
-    statusClaimFail: "领取失败：{msg}"
+    statusClaimFail: "领取失败：{msg}",
+    statusRefunding: "正在领取第 {d} 天的退款…",
+    statusRefundOk: "退款领取成功！",
+    statusRefundFail: "退款领取失败：{msg}"
   },
   en: {
     pageTitle: "AGC Burn Check-In · AGC 燃烧签到",
@@ -522,7 +530,7 @@ const I18N = {
     redrawName: "One More Draw · up to 3 winners",
     redrawAmt: "1 free check-in",
     redrawDesc: "Winners check in free the next day — no 350,000 AGC needed",
-    notConnected: "Wallet not connected (Page version 1203e)",
+    notConnected: "Wallet not connected (Page version 1203f)",
     connectedPrefix: "Connected: ",
     btnConnectText: "Connect Wallet",
     btnConnectedText: "Connected",
@@ -558,6 +566,9 @@ const I18N = {
     claimsBtn: "Claim",
     claimsTotal: "Total to claim ≈ {amt} AGC (claim each day separately)",
     claimsFail: "Failed to load claimable prizes — please refresh later.",
+    claimsDayRefund: "Day {d} refund (day voided, full refund)",
+    claimsRefundBtn: "Claim refund",
+    claimsRefundTotal: "Total refunds ≈ {amt} AGC (claim each day separately)",
     winnersTitle: "🎉 Latest Draw Results",
     winnersHead: "Day {d} draw results ({date}; the day starts at 08:00 Beijing time)",
     tierGrand: "🥇 Grand Prize",
@@ -622,7 +633,10 @@ const I18N = {
     statusCheckInFail: "Check-in failed: {msg}",
     statusClaiming: "Claiming your prize for day {d}…",
     statusClaimOk: "Claim successful!",
-    statusClaimFail: "Claim failed: {msg}"
+    statusClaimFail: "Claim failed: {msg}",
+    statusRefunding: "Claiming your refund for day {d}…",
+    statusRefundOk: "Refund claimed!",
+    statusRefundFail: "Refund claim failed: {msg}"
   }
 };
 
@@ -793,11 +807,28 @@ async function loadClaims() {
       const amt = await app.claimable(account, d);
       if (amt > 0n) { items.push({ d, amt }); total += amt; }
     }
-    if (!items.length) { box.innerHTML = '<p class="muted">' + t("claimsNone") + "</p>"; return; }
-    box.innerHTML = items.map(({ d, amt }) =>
-      `<div class="claimrow"><span>${tf("claimsDayPrize", { d })}</span><span><b>${fmt(amt)} AGC</b>
-       <button class="small" onclick="doClaim(${d})">${t("claimsBtn")}</button></span></div>`).join("") +
-      `<p class="muted" style="margin-top:8px;">${tf("claimsTotal", { amt: fmt(total) })}</p>`;
+    const refunds = [];
+    let refundTotal = 0n;
+    for (let d = today; d >= Math.max(0, today - 7); d--) {
+      let r = 0n;
+      try { r = await app.refundable(account, d); } catch (e) { r = 0n; }
+      if (r > 0n) { refunds.push({ d, amt: r }); refundTotal += r; }
+    }
+    if (!items.length && !refunds.length) { box.innerHTML = '<p class="muted">' + t("claimsNone") + "</p>"; return; }
+    let html = "";
+    if (items.length) {
+      html += items.map(({ d, amt }) =>
+        `<div class="claimrow"><span>${tf("claimsDayPrize", { d })}</span><span><b>${fmt(amt)} AGC</b>
+         <button class="small" onclick="doClaim(${d})">${t("claimsBtn")}</button></span></div>`).join("") +
+        `<p class="muted" style="margin-top:8px;">${tf("claimsTotal", { amt: fmt(total) })}</p>`;
+    }
+    if (refunds.length) {
+      html += refunds.map(({ d, amt }) =>
+        `<div class="claimrow"><span>${tf("claimsDayRefund", { d })}</span><span><b>${fmt(amt)} AGC</b>
+         <button class="small" onclick="doRefund(${d})">${t("claimsRefundBtn")}</button></span></div>`).join("") +
+        `<p class="muted" style="margin-top:8px;">${tf("claimsRefundTotal", { amt: fmt(refundTotal) })}</p>`;
+    }
+    box.innerHTML = html;
   } catch (e) { box.innerHTML = '<p class="muted">' + t("claimsFail") + "</p>"; }
 }
 
@@ -861,6 +892,18 @@ async function doClaim(day) {
   } catch (e) { setStatus(tf("statusClaimFail", { msg: e.reason || e.message || e })); }
 }
 window.doClaim = doClaim;
+
+async function doRefund(day) {
+  if (!signer) return;
+  try {
+    setStatus(tf("statusRefunding", { d: day }));
+    const tx = await app.refund(day);
+    await tx.wait();
+    setStatus(t("statusRefundOk"));
+    loadPublic(); loadMine();
+  } catch (e) { setStatus(tf("statusRefundFail", { msg: e.reason || e.message || e })); }
+}
+window.doRefund = doRefund;
 
 $("btnConnect").onclick = connect;
 $("btnCheckIn").onclick = doCheckIn;
